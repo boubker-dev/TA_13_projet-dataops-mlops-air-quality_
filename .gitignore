@@ -1,0 +1,27 @@
+# Variables d'environnement et secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Environnements virtuels Python
+.venv/
+venv/
+
+# Fichiers temporaires Python
+__pycache__/
+*.py[cod]
+
+# Cache des tests
+.pytest_cache/
+.mypy_cache/
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# Journaux d'execution
+*.log
+
+# Fichiers temporaires Windows
+Thumbs.db
+Desktop.ini
