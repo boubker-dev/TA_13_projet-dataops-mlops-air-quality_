@@ -1,0 +1,138 @@
+
+# Infrastructure Docker — Projet TA13
+
+## 1. Objectif
+
+Mettre en place une infrastructure locale conteneurisée,
+reproductible et partagée pour le projet intégrateur
+DataOps & MLOps — Détection d'anomalies en temps réel
+pour la qualité de l'air.
+
+## 2. Responsable
+
+- Responsable : BOUASKIOUNE Mly Boubker
+- Groupe : TA13
+- Encadrante : Pr. Yasmine LAMARI
+- Référence Jira : KAN-4
+
+## 3. Technologies utilisées
+
+| Technologie | Version ou configuration |
+|---|---|
+| Docker Engine | 29.10.1 |
+| Docker Compose | 5.8.1 |
+| WSL | WSL2 |
+| Apache Kafka | 4.1.2 |
+| PostgreSQL | 17 - Bookworm |
+| Mode Kafka | KRaft |
+| Réseau Docker | Bridge |
+
+Les versions de Docker correspondent à l'environnement
+de développement utilisé pour la validation.
+
+## 4. Architecture réseau
+
+| Service | Accès depuis Windows | Accès interne Docker |
+|---|---|---|
+| Kafka | localhost:9092 | kafka:29092 |
+| PostgreSQL | localhost:5432 | postgres:5432 |
+
+Les deux services utilisent le réseau air-quality-network.
+
+Les ports sont exposés uniquement sur l'interface locale
+127.0.0.1.
+
+## 5. Stockage persistant
+
+| Volume | Point de montage |
+|---|---|
+| kafka_data | /var/lib/kafka/data |
+| postgres_data | /var/lib/postgresql/data |
+
+Les volumes nommés permettent de conserver les données
+indépendamment du cycle de vie des conteneurs.
+
+## 6. Configuration des variables d'environnement
+
+Le fichier .env.example constitue le modèle partagé.
+
+Créer une copie locale sous le nom .env, puis définir
+un mot de passe PostgreSQL aléatoire et unique.
+
+Le fichier .env est exclu du versionnement Git.
+
+Aucun mot de passe réel ne doit être publié sur GitHub.
+
+## 7. Déploiement de l'infrastructure
+
+Depuis la racine du dépôt Git :
+
+```powershell
+docker compose config --quiet
+docker compose pull
+docker compose up -d
+docker compose ps -a
+```
+
+Les deux services doivent atteindre l'état healthy.
+
+## 8. Vérification de la connectivité
+
+Depuis Windows :
+
+```powershell
+Test-NetConnection -ComputerName 127.0.0.1 -Port 9092
+Test-NetConnection -ComputerName 127.0.0.1 -Port 5432
+```
+
+Résultat attendu : TcpTestSucceeded : True.
+
+## 9. Tests réalisés le 12 décembre 2026
+
+- [x] Validation de la configuration Docker Compose.
+- [x] Téléchargement des images Kafka et PostgreSQL.
+- [x] Création du réseau Docker.
+- [x] Création des volumes persistants.
+- [x] Démarrage des deux conteneurs.
+- [x] Validation des contrôles de santé.
+- [x] Vérification du rattachement au réseau.
+- [x] Vérification des points de montage.
+- [x] Validation de la connectivité TCP depuis Windows.
+
+## 10. Tests complémentaires prévus
+
+- KAN-5 : création et validation des trois topics Kafka.
+- KAN-6 : authentification, tests SQL et persistance PostgreSQL.
+- KAN-7 : simulation des capteurs IoT.
+- KAN-8 : ingestion des données avec le producer Kafka.
+- KAN-9 : validation globale et documentation des résultats.
+
+La persistance effective des données Kafka reste également
+à vérifier lors des tests fonctionnels.
+
+## 11. Arrêt des services
+
+Pour arrêter temporairement les services :
+
+```powershell
+docker compose stop
+```
+
+Pour les redémarrer :
+
+```powershell
+docker compose start
+```
+
+Ne pas utiliser docker compose down -v sans intention
+explicite de supprimer les volumes et leurs données.
+
+## 12. Sécurité et limites
+
+- Aucun secret dans le dépôt GitHub.
+- Configuration confidentielle dans le fichier .env.
+- Ports accessibles uniquement en local.
+- Kafka utilise un broker unique en mode KRaft.
+- Kafka utilise PLAINTEXT dans cet environnement local.
+- Infrastructure destinée au développement académique.
+- Absence de haute disponibilité en production.
