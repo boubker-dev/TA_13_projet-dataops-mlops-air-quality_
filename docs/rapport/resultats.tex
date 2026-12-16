@@ -1,0 +1,49 @@
+% Cette page est incluse par main.tex. Les lots de simulation et de transport
+% peuvent différer. Indiquer séparément leurs tailles et leurs réglages.
+\chapitre{KAN-6 \quad KAN-7 \quad KAN-9}{Résultats expérimentaux}
+\intertitre{Lot témoin du simulateur}
+Le 16 décembre 2026, le simulateur a produit \textbf{1\,000 messages JSON} pour trois capteurs, avec la graine 42, sans pause et avec une probabilité de pic de 10\,\%. Chaque message a passé la validation et a pu être décodé. Les concentrations simulées de \pmfine{} vont de 4,04 à 160,00~\microgrammes{}, avec une médiane de 12,91~\microgrammes{}.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}Yrrr@{}}
+\toprule
+\entete{Capteur} & \entete{Messages} & \entete{Valeurs usuelles} & \entete{Pics simulés}\\
+\midrule
+\code{CAP_001} & 334 & 306 & 28\\
+\code{CAP_002} & 333 & 300 & 33\\
+\code{CAP_003} & 333 & 304 & 29\\
+\midrule
+\textbf{Total} & \textbf{1\,000} & \textbf{910} & \textbf{90}\\
+\bottomrule
+\end{tabularx}}
+
+\begin{center}
+\begin{tikzpicture}[x=0.47cm,y=0.019cm,font=\footnotesize\sffamily]
+  \node[anchor=west,text=slate] at (0,178) {\pmfine{} en \microgrammes{}};
+  \foreach \y in {0,40,80,120,160}{
+     \draw[ruleline] (0,\y)--(30.7,\y);
+     \node[anchor=east,text=slate] at (0,\y) {\y};}
+  \foreach \n/\v in {1/8.4,2/92.24,3/17.84,4/13.46,5/15.23,6/5.43,7/4.64,
+  8/146.51,9/16.65,10/85.1,11/10.87,12/4.05,13/138.66,14/12.89,15/8.99,
+  16/6.46,17/7.78,18/19.17,19/18.87,20/82.87,21/13.02,22/5.09,23/15.31,
+  24/9.03,25/16.67,26/17.53,27/132.79,28/100.79,29/17.33,30/5.14}{
+    \ifdim\v pt<80pt
+       \draw[sea,line width=5pt] (\n,0)--(\n,\v);
+    \else
+       \draw[warm,line width=5pt] (\n,0)--(\n,\v);
+    \fi}
+  \foreach \n in {1,5,10,15,20,25,30}{
+    \node[anchor=north,text=slate] at (\n,-2) {\n};}
+  \node[text=slate] at (15,-31) {Rang du message dans le lot};
+\end{tikzpicture}
+\captionof{figure}{Les 30 premiers messages du lot, avec sept pics simulés en orange.}
+\label{fig:serie}
+\end{center}
+
+Le générateur tire les concentrations usuelles de \pmfine{} entre 4 et 20~\microgrammes{} et les pics entre 80 et 160~\microgrammes{}. Ces plages sont des paramètres de simulation. Le taux observé sur le lot est de 9\,\%. La probabilité de tirage ne fixe pas le nombre exact de pics.
+
+\intertitre{Tests et mesures sur le PC portable}
+Les 26 tests unitaires ont réussi. Sur le courtier Kafka, les 1\,000 messages du lot principal ont été acquittés en 1,998~s, soit \textbf{500,49 messages/s}, avec zéro erreur de publication. La latence moyenne vaut 1,898~ms et le 95\textsuperscript{e} centile 2,747~ms. Le premier envoi a pris 525,56~ms, démarrage du client inclus.
+
+\intertitre{Persistance et contrôle des erreurs}
+Les 1\,000 messages de la partition 0, offsets 100 à 1\,099, ont été relus à l'identique avant et après redémarrage. PostgreSQL 17.12 a conservé le marqueur SQL et refusé un mot de passe incorrect. Un test séparé de courtier indisponible a produit une erreur et zéro accusé. Ces contrôles ont été effectués sur le PC portable de Boubker.

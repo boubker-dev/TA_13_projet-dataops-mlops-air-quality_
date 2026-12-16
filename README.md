@@ -9,7 +9,7 @@
 - **Groupe :** TA_13
 - **Encadrante :** Pr. Yasmine LAMARI ([@ylamari-tech](https://github.com/ylamari-tech))
 - **État :** en cours de développement
-- **Calendrier de réalisation :** 2 semaines (14 jours)
+- **Planning de référence :** [Jira TA13](https://ta13-dataops-mlops.atlassian.net/jira/software/projects/KAN/list) · objectif interne le 27 décembre 2026 · remise le 28 décembre à 23 h 59
 
 Le projet vise à développer une plateforme de surveillance de la qualité de l’air capable de collecter des données de capteurs IoT en streaming, de les nettoyer et de les stocker, de détecter des anomalies, d’entraîner et de déployer des modèles d’intelligence artificielle, puis de visualiser les résultats.
 
@@ -17,13 +17,30 @@ Le projet vise à développer une plateforme de surveillance de la qualité de l
 
 | Étudiant | GitHub | Responsabilité principale |
 |---|---|---|
-| Boubker | [boubker-dev](https://github.com/boubker-dev) | Infrastructure Docker, GitHub, simulation IoT et ingestion Kafka |
+| Boubker | [boubker-dev](https://github.com/boubker-dev) | Infrastructure Docker, GitHub, simulation IoT, ingestion Kafka, intégration et préparation de la soutenance |
 | Abdelaaziz | [azzi-abdelaaziz](https://github.com/azzi-abdelaaziz) | ETL Streaming, qualité des données, anomalies et PostgreSQL |
 | Abdennasser | [ABDENNASSER1996](https://github.com/ABDENNASSER1996) | Orchestration Airflow, DAGs, sensors, backfill et alertes |
 | Brahim | [brahimaskarne](https://github.com/brahimaskarne) | Machine Learning, MLflow et API FastAPI |
-| Hamid | [hamid-gouaazri](https://github.com/hamid-gouaazri) | Tableaux de bord, coordination du rapport et de la soutenance |
+| Hamid | [hamid-gouaazri](https://github.com/hamid-gouaazri) | Data Catalog, tableaux de bord et coordination du rapport |
 
 Tous les membres participent aux tests d’intégration, à la documentation de leurs contributions et à la démonstration finale.
+
+### Contribution de Boubker
+
+La branche `feature/boubker-infrastructure` regroupe les huit tickets ci-dessous. La [demande de fusion nº 1](https://github.com/boubker-dev/TA_13_projet-dataops-mlops-air-quality_/pull/1) permet de relire l’ensemble avant intégration. Les tickets Jira décrivent les critères de validation. Sur Slack, utilisez `#infrastructure` pour l’environnement local et `#dataops-etl` pour la lecture du flux par Spark.
+
+| Ticket Jira | Travail de Boubker | Élément à contrôler |
+|---|---|---|
+| [KAN-1](https://ta13-dataops-mlops.atlassian.net/browse/KAN-1) | Dépôt partagé et accès des collaborateurs | [Équipe](#2-équipe-et-responsabilités) et historique Git |
+| [KAN-2](https://ta13-dataops-mlops.atlassian.net/browse/KAN-2) | Environnement du PC portable et synchronisation avec GitHub | [Installation](#7-installation-et-démarrage) et [exclusions Git](.gitignore) |
+| [KAN-4](https://ta13-dataops-mlops.atlassian.net/browse/KAN-4) | Kafka et PostgreSQL avec Docker Compose | [Configuration](docker-compose.yml) et [guide Docker](docs/infrastructure.md) |
+| [KAN-5](https://ta13-dataops-mlops.atlassian.net/browse/KAN-5) | Création et contrôle des trois topics Kafka | [Gestion des topics](dataops/iot/topics.py) |
+| [KAN-6](https://ta13-dataops-mlops.atlassian.net/browse/KAN-6) | Authentification et persistance de la ligne témoin SQL | [Test PostgreSQL](scripts/postgres_host.py) |
+| [KAN-7](https://ta13-dataops-mlops.atlassian.net/browse/KAN-7) | Simulation de trois capteurs et de pics de pollution | [Simulateur JSON](dataops/iot/simulator.py) |
+| [KAN-8](https://ta13-dataops-mlops.atlassian.net/browse/KAN-8) | Publication dans `raw_data` et relecture des événements | [Producteur et vérification](dataops/iot/producer.py) |
+| [KAN-9](https://ta13-dataops-mlops.atlassian.net/browse/KAN-9) | Validation et rapport technique individuel | [Protocole](docs/ingestion.md), [tests](tests/) et [résultats](docs/rapport/resultats.tex) |
+
+Pour la suite, [KAN-10](https://ta13-dataops-mlops.atlassian.net/browse/KAN-10) confie à Abdelaaziz la lecture de `raw_data` avec Spark. Le [contrat JSON](docs/ingestion.md#6-contrat-avec-le-consommateur-spark) précise les champs et les unités. Les sorties `processed_data` et `anomalies` relèvent du traitement en aval.
 
 ## 3. Architecture cible
 
@@ -77,11 +94,11 @@ FastAPI : modèle en production
 
 **Catalogue de données (optionnel) :** documentation des sources, de la lignée et des indicateurs de qualité.
 
-Le déploiement local des services reposera sur Docker Compose.
+Kafka et PostgreSQL sont définis dans Docker Compose. L'ingestion et sa vérification s'exécutent depuis Python. Les traitements en aval restent à intégrer.
 
-## 4. Phases de réalisation et planning sur deux semaines
+## 4. Phases de réalisation et calendrier de décembre 2026
 
-Le sujet pédagogique propose quatre phases sur sept semaines. Le délai restant étant de 14 jours, les cinq étudiants travailleront en parallèle. Le planning suivant est un objectif interne de réalisation, sans modification des exigences du sujet.
+Les cinq étudiants avancent en parallèle. Les échéances par ticket sont suivies dans Jira et les échanges techniques dans Slack.
 
 ### Travaux prévus par phase
 
@@ -92,20 +109,20 @@ Le sujet pédagogique propose quatre phases sur sept semaines. Le délai restant
 | 3 — Cycle de vie ML | Expérimenter plusieurs modèles, suivre paramètres/métriques/artefacts avec MLflow Tracking, gérer les versions et les promotions du modèle avec MLflow Registry (Staging → Production, selon le sujet), intégrer MLflow à Airflow via un opérateur personnalisé, exposer le modèle de production avec FastAPI. |
 | 4 — Data Catalog et visualisation | Tableaux de bord de qualité de l’air, performance/dérive ML et métriques DataOps. Catalogue optionnel : sources, lignée, complétude et fraîcheur des données. |
 
-### Planning opérationnel
+### Jalons Jira
 
-| Période | Boubker | Abdelaaziz | Abdennasser | Brahim | Hamid |
-|---|---|---|---|---|---|
-| J1–J2 | GitHub, Docker Compose, Kafka, PostgreSQL, contrat JSON | Schéma SQL, contrat ETL, tests sur échantillons | Environnement Airflow et structure du DAG | Dataset simulé, stratégie d’évaluation | Structure du rapport et préparation Metabase |
-| J3–J6 | Simulateur IoT et Producer Kafka | Consumer, nettoyage, métriques, anomalies, stockage | DAG quotidien, sensors, validation des données | Régression logistique, Random Forest et MLflow Tracking | Tableaux de bord de qualité de l’air |
-| J7 | Première intégration | Première intégration | Première intégration | Première intégration | Première démonstration |
-| J8–J10 | Intégration Docker et tests | Tests ETL, batch et validation des attentes Spark | Backfill, alertes et opérateur MLflow personnalisé | Registry, promotion conditionnelle et API FastAPI | Tableaux de bord ML et DataOps |
-| J11–J12 | Tests de bout en bout et corrections | Tests et métriques réelles | Tests des DAGs et des échecs | Évaluation du modèle et tests API | Assemblage du rapport et vérification des résultats |
-| J13–J14 | Stabilisation | Validation finale | Validation finale | Validation finale | Finalisation des livrables et répétition collective |
+| Lot | Tickets | Décembre 2026 |
+|---|---|---|
+| Infrastructure et ingestion | KAN-4 à 9 | 16 au 18 |
+| Traitements Spark | KAN-10 à 16 | 16 au 21 |
+| Airflow | KAN-17 à 23 | 15 au 25 |
+| MLflow et API | KAN-24 à 30 | 16 au 25 |
+| Catalogue et visualisation | KAN-31 à 36 | 16 au 26 |
+| Intégration et livrables | KAN-37 à 40 | 16 au 27 |
 
 Le DAG quotidien suivra la séquence : extraction des données → validation de leur qualité → entraînement → évaluation → comparaison avec le modèle en production → déploiement uniquement si le nouveau modèle est meilleur.
 
-Les priorités sont la chaîne fonctionnelle de bout en bout, les exigences du sujet, les tests et la documentation d’installation. Le catalogue optionnel et les autres pistes ML (prédiction H+1, clustering) seront abordés selon le temps disponible. L’ETL peut démarrer en Python, mais les scripts Spark mentionnés dans les livrables restent à traiter ou à clarifier auprès de l’encadrante. Chaque membre documentera sa contribution et participera à la soutenance de 20 minutes.
+L'équipe a retenu Spark Structured Streaming pour l'ETL et prévu un catalogue simplifié dans KAN-31 et KAN-32. Chaque membre documente sa contribution et participe à la soutenance de 20 minutes.
 
 ## 5. Données et modélisation
 
@@ -115,11 +132,11 @@ Le premier objectif ML retenu est la classification binaire Normal/Anomalie. La 
 
 ## 6. Technologies prévues
 
-- **DataOps :** Python, Apache Kafka, Spark Structured Streaming ou Python pour l’ETL, PostgreSQL, Apache Airflow.
+- **DataOps :** Python, Apache Kafka, Spark Structured Streaming avec Python pour l’ETL, PostgreSQL, Apache Airflow.
 - **MLOps :** Scikit-learn, MLflow, FastAPI ; XGBoost selon les expérimentations.
 - **Infrastructure :** Docker, Docker Compose, Git, GitHub.
 - **Visualisation :** Metabase (choix proposé par l’équipe).
-- **Documentation :** Markdown, LaTeX (Overleaf), GitHub Issues et Pull Requests.
+- **Documentation :** Markdown, LaTeX (Overleaf), Jira, Slack et GitHub Pull Requests.
 
 ## 7. Installation et démarrage
 
@@ -134,21 +151,47 @@ git clone https://github.com/boubker-dev/TA_13_projet-dataops-mlops-air-quality_
 cd TA_13_projet-dataops-mlops-air-quality_
 ```
 
-### Vérifier Docker
+### Installation rapide de la phase 1
 
-```bash
-docker --version
-docker compose version
-docker run --rm hello-world
+Sélectionner la branche de travail tant que les changements ne sont pas intégrés dans main. Si le projet fonctionne déjà sur cette machine, ne pas recréer le fichier .env ni lancer une deuxième pile.
+
+~~~powershell
+git switch feature/boubker-infrastructure
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+~~~
+
+Renseigner `POSTGRES_PASSWORD` en privé dans `.env` avant le premier démarrage. Une fois le fichier prêt, exécuter les commandes suivantes.
+
+~~~powershell
+docker compose config --quiet
+docker compose up -d --wait
+docker compose ps
+python -m venv .venv
+$py = ".\.venv\Scripts\python.exe"
+& $py -m pip install -r requirements-ingestion.txt
+& $py -m unittest discover -s tests -v
+& $py -m dataops.iot.topics
+& $py -m dataops.iot.producer --count 30 --interval 0 --seed 42 --verify
+~~~
+
+Le [guide de reproduction](docs/ingestion.md) détaille la connexion, la simulation continue, les tests de persistance et les paramètres Spark. Lire aussi la [configuration Docker](docs/infrastructure.md) et le [rapport LaTeX individuel](docs/rapport/main.tex).
+
+## 8. État d’avancement au 16 décembre 2026
+
+Sur le portable, le lot principal de 1 000 messages simulés a été acquitté et relu avant et après redémarrage. Le marqueur de diagnostic PostgreSQL a également été retrouvé. Ces essais couvrent le transport et la persistance. L'ETL Spark, les tables métier, Airflow, MLflow et les tableaux de bord sont des lots séparés.
+
+Boubker développe, teste et publie ses changements depuis son PC portable Windows. GitHub centralise le code de l'équipe. Chaque membre conserve ses propres secrets et volumes Docker.
+
+Après publication, exécuter les commandes suivantes depuis la branche de travail.
+
+```powershell
+git fetch origin
+git status --short --branch
+git rev-parse HEAD
+git rev-parse '@{upstream}'
 ```
 
-Le test Hello World a été validé sur la machine principale de Boubker. Les instructions de configuration des variables d’environnement, de lancement des services et de tests seront ajoutées après validation du fichier Docker Compose. Les mots de passe et tokens ne doivent jamais être publiés dans le dépôt.
-
-## 8. Collaboration et état d’avancement
-
-Le dépôt GitHub et les accès des collaborateurs sont configurés, y compris celui de l’encadrante. L’environnement Docker de la machine principale est opérationnel. Les services du projet ne sont pas encore déployés.
-
-Branches prévues : `main` (version stable), `develop` (intégration) et branches `feature/*` pour les contributions. Les changements seront intégrés au moyen de Pull Requests. Les tâches et les difficultés pourront être suivies dans GitHub Issues. Les deux ordinateurs de Boubker seront synchronisés via GitHub ; les fichiers locaux et les volumes Docker ne sont pas synchronisés automatiquement.
+Les deux identifiants doivent être identiques. Vérifier également que les fichiers attendus sont bien suivis et que le fichier local `.env` reste ignoré. Les demandes de fusion sont relues avant intégration dans `main`.
 
 ## 9. Livrables attendus
 
