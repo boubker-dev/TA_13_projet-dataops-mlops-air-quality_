@@ -1,0 +1,268 @@
+% Rapport autonome. Compiler main.tex deux fois avec pdfLaTeX sur Overleaf.
+% Garder resultats.tex à côté de ce fichier. Aucun visuel externe requis.
+\documentclass[a4paper,11pt]{article}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+\fi
+\usepackage[french]{babel}
+\usepackage[left=22mm,right=22mm,top=23mm,bottom=23mm,headheight=15pt,headsep=9mm,footskip=12mm]{geometry}
+\usepackage{array,tabularx,booktabs}
+\usepackage{amsmath}
+\usepackage{xcolor,tikz}
+\usetikzlibrary{arrows.meta,babel}
+\usepackage{caption,fancyhdr}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{132F49}
+\definecolor{sea}{HTML}{006A68}
+\definecolor{mist}{HTML}{EAF5F3}
+\definecolor{pale}{HTML}{EDF2F7}
+\definecolor{slate}{HTML}{41576C}
+\definecolor{warm}{HTML}{AB451D}
+\definecolor{ruleline}{HTML}{BFD0D9}
+\hypersetup{colorlinks=true,urlcolor=sea,linkcolor=ink,
+  pdftitle={TA13 - Qualité de l'air : infrastructure et ingestion IoT},
+  pdfauthor={Mly Boubker BOUASKIOUNE}}
+\addto\captionsfrench{%
+  \renewcommand{\contentsname}{Table des matières}%
+  \renewcommand{\listfigurename}{Table des figures}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily\bfseries\color{sea}TA13\quad\textbar\quad DATAOPS \& MLOPS}
+\fancyhead[R]{\small\sffamily\color{slate}Qualité de l'air \quad / \quad Phase 1}
+\fancyfoot[L]{\small\sffamily\color{slate}Mly Boubker BOUASKIOUNE \quad / \quad MIAE}
+\fancyfoot[R]{\small\sffamily\bfseries\color{sea}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{2em}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\renewcommand{\arraystretch}{1.23}
+\captionsetup{font=small,labelfont={bf,sf,color=sea},skip=5pt}
+\setcounter{tocdepth}{1}
+\newcommand{\titrestyle}[1]{{\sffamily\bfseries\color{sea}#1}}
+\newcommand{\intertitre}[1]{\par\addvspace{6pt}\noindent
+  {\large\sffamily\bfseries\color{sea}#1}\par\nobreak}
+\newcommand{\chapitre}[2]{\clearpage
+  {\small\sffamily\bfseries\color{sea}#1}\par\nobreak
+  \vspace{-10pt}\section{#2}}
+\newcommand{\noteTA}[2]{\par\addvspace{5pt}
+  \begingroup\setlength{\fboxsep}{9pt}
+  \noindent\colorbox{mist}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+  \small\titrestyle{#1}\enspace #2}}\endgroup\par}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\entete}[1]{\textsf{\textbf{\color{sea}#1}}}
+\newcommand{\pmfine}{PM\textsubscript{2,5}}
+\newcommand{\microgrammes}{\ensuremath{\mu\mathrm{g}/\mathrm{m}^{3}}}
+\begin{document}
+\color{ink}
+\begin{titlepage}
+\thispagestyle{empty}
+\sffamily
+{\color{sea}\rule{\linewidth}{2.2pt}}\par
+\vspace{4mm}
+{\large\bfseries Master Intelligence Artificielle Embarquée}\par
+{\large Module DataOps \& MLOps \hfill 2026--2027}\par
+\vspace{24mm}
+{\large\bfseries\color{sea}PROJET INTÉGRATEUR \quad / \quad GROUPE TA13}\par
+\vspace{4mm}
+{\fontsize{32}{37}\selectfont\bfseries Qualité de l'air\\[2pt]
+et détection d'anomalies\\[2pt]en temps réel\par}
+\vspace{7mm}
+{\LARGE\color{sea}Infrastructure locale et ingestion\\[3pt]des mesures IoT\par}
+\vspace{9mm}
+{\large Rapport technique individuel \quad / \quad Phase 1}\par
+\vfill
+\begin{tikzpicture}[x=0.5cm,y=0.013cm]
+  % Série déterministe du lot témoin, dont les valeurs sont reprises en figure 2.
+  \draw[ruleline,line width=0.5pt] (0,0)--(31,0);
+  \foreach \n/\v in {1/8.4,2/92.24,3/17.84,4/13.46,5/15.23,6/5.43,7/4.64,
+  8/146.51,9/16.65,10/85.1,11/10.87,12/4.05,13/138.66,14/12.89,15/8.99,
+  16/6.46,17/7.78,18/19.17,19/18.87,20/82.87,21/13.02,22/5.09,23/15.31,
+  24/9.03,25/16.67,26/17.53,27/132.79,28/100.79,29/17.33,30/5.14}{
+    \draw[sea,line width=2.6pt] (\n,0)--(\n,\v);
+    \fill[sea] (\n,\v) circle[radius=1.3pt];}
+\end{tikzpicture}\par
+{\small\color{slate}Profil de 30 mesures synthétiques de \pmfine{}, représentées en figure~\ref{fig:serie}.}\par
+\vspace{12mm}
+\begin{tabularx}{\linewidth}{@{}L{36mm}Y@{}}
+\entete{Contribution} & Mly Boubker BOUASKIOUNE\\
+\entete{Encadrement} & Pr. Yasmine LAMARI\\
+\entete{Périmètre Jira} & KAN-1, KAN-2 et KAN-4 à KAN-9\\
+\entete{Version} & 16 décembre 2026
+\end{tabularx}
+\vspace{6mm}\par
+{\color{sea}\rule{\linewidth}{1.1pt}}
+\end{titlepage}
+\setcounter{page}{2}
+\tableofcontents
+\listoffigures
+\intertitre{Question technique}
+Comment transmettre des mesures simulées au traitement Spark tout en distinguant une pointe de pollution, un message invalide et une défaillance de transport\,? Chaque cas demande une preuve différente. Un pic valide doit parvenir au consommateur. Une mesure mal formée doit être rejetée. Une transmission incertaine doit apparaître dans les résultats.
+
+\intertitre{Périmètre et responsabilités}
+Cette contribution couvre le dépôt Git, l'environnement local, les services Kafka et PostgreSQL, la simulation et l'envoi de messages. Abdelaaziz prend le relais pour le nettoyage, le calcul des indicateurs, la détection par règles et l'écriture des mesures dans PostgreSQL. Les expérimentations de machine learning relèvent d'une phase ultérieure.
+
+\noteTA{Lecture des preuves.}{Les résultats distinguent les mesures sur données synthétiques, les tests unitaires qui simulent un service et les essais d'intégration qui nécessitent des services actifs. Une configuration valide ne suffit pas à prouver la livraison d'un message.}
+
+\chapitre{KAN-1 \quad KAN-2 \quad KAN-4 \quad KAN-5}{Architecture et environnement local}
+Le fichier \code{docker-compose.yml} réunit Kafka 4.1.2 en mode KRaft et PostgreSQL 17 sur un réseau Docker privé. Sur le poste de développement, les deux ports publiés sont liés à l'interface locale. Les noms de services permettent aux conteneurs du même réseau de communiquer sans dépendre d'une adresse IP fixe.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,
+ nodebox/.style={rounded corners=3pt,fill=mist,draw=sea,minimum height=1.04cm,
+   text width=3.65cm,align=center,font=\small\sffamily,inner sep=3pt},
+ downstream/.style={nodebox,fill=pale,draw=slate},
+ flow/.style={-{Stealth[length=2mm]},line width=0.9pt,draw=sea},
+ later/.style={flow,dashed,draw=slate}]
+  \node[nodebox] (iot) at (0,0) {\textbf{Capteurs simulés}\\Python};
+  \node[nodebox] (prod) at (5.25,0) {\textbf{Producteur}\\Clé \code{sensor_id}};
+  \node[nodebox] (raw) at (10.5,0) {\textbf{Kafka}\\\code{raw_data}};
+  \node[nodebox] (check) at (10.5,-1.95) {\textbf{Relecture de test}\\Partition et offset};
+  \node[downstream] (spark) at (5.25,-1.95) {\textbf{Traitement Spark}\\Validation et règles};
+  \node[downstream] (topics) at (0,-1.95) {\code{processed_data}\\\code{anomalies}};
+  \node[nodebox] (pg) at (5.25,-3.7) {\textbf{PostgreSQL}\\Stockage persistant};
+  \node[nodebox] (sql) at (10.5,-3.7) {\textbf{Contrôle SQL}\\Marqueur UUID};
+  \draw[flow] (iot)--(prod);
+  \draw[flow] (prod)--(raw);
+  \draw[flow] (raw)--(check);
+  \draw[later] (raw.south west)--(spark.north east);
+  \draw[later] (spark)--(topics);
+  \draw[later] (spark)--(pg);
+  \draw[flow] (sql)--(pg);
+  \node[align=left,anchor=west,text width=3.6cm,font=\footnotesize\sffamily,text=slate]
+    at (-1.85,-3.7) {Trait plein : ingestion et contrôles.\\Pointillés : ETL en aval.};
+\end{tikzpicture}
+\captionof{figure}{Du capteur au consommateur, avec contrôle indépendant de PostgreSQL.}
+\label{fig:architecture}
+\end{center}
+
+\intertitre{Paramètres de connexion par défaut}
+{\small
+\begin{tabularx}{\linewidth}{@{}L{28mm}L{42mm}L{39mm}Y@{}}
+\toprule
+\entete{Service} & \entete{Depuis Windows} & \entete{Réseau Docker} & \entete{Volume nommé}\\
+\midrule
+Kafka & \code{127.0.0.1:9092} & \code{kafka:29092} & \code{kafka_data}\\
+PostgreSQL & \code{127.0.0.1:5432} & \code{postgres:5432} & \code{postgres_data}\\
+\bottomrule
+\end{tabularx}}
+
+\intertitre{Pourquoi déclarer les trois topics\,?}
+La création automatique est désactivée. Le script crée les topics manquants, avec une partition et une réplique par défaut, puis contrôle le responsable de chaque partition et les répliques synchronisées. Le producteur écrit dans \code{raw_data}. Spark alimentera \code{processed_data} et \code{anomalies}. Les données brutes restent ainsi disponibles pour rejouer un traitement.
+
+\intertitre{Reproduire le poste de travail}
+Le premier commit \code{c29e253} initialise le README. La configuration Docker provient du commit \code{6bdd79e}. Pour reproduire un essai, les deux postes doivent utiliser la même révision du code et chacun doit disposer de son propre fichier \code{.env} non versionné. Git ne réplique ni les secrets ni le contenu des volumes.
+
+\chapitre{KAN-7 \quad KAN-8}{Du capteur simulé au message Kafka}
+Le simulateur alterne entre des capteurs fictifs situés près d'Agadir. Chaque identifiant conserve les mêmes coordonnées pendant l'essai. Une graine numérique permet de reproduire les mesures et les pics. L'horodatage reste celui de la génération en UTC et se termine par la lettre \code{Z}.
+
+\intertitre{Exemple de message émis par le simulateur}
+{\small
+\begin{verbatim}
+{
+  "sensor_id": "CAP_002",
+  "timestamp": "2026-12-16T16:27:44.178Z",
+  "location": {"lat": 30.4, "lon": -9.598},
+  "measurements": {
+    "pm2_5": 92.24, "pm10": 97.32, "no2": 167.81,
+    "o3": 88.48, "temperature": 18.9, "humidity": 35
+  },
+  "status": "active"
+}
+\end{verbatim}
+}
+Le deuxième message du lot de graine 42 contient une forte concentration de \pmfine{}. Il satisfait néanmoins le contrat. Le rejeter à la source priverait le traitement en aval d'un cas utile à la détection d'anomalies.
+
+\intertitre{Contrat de lecture pour Abdelaaziz}
+{\small
+\begin{tabularx}{\linewidth}{@{}L{42mm}Y@{}}
+\toprule
+\entete{Donnée} & \entete{Règle d'interprétation}\\
+\midrule
+\code{sensor_id}, \code{status} & Chaînes de caractères. Le simulateur produit des identifiants de type \code{CAP_001} et le statut \code{active}.\\
+\code{timestamp} & Heure de la mesure au format ISO 8601 en UTC. Accepter la seconde ou la milliseconde.\\
+\code{location} & Latitude et longitude en degrés décimaux, dans les intervalles $[-90,90]$ et $[-180,180]$.\\
+\code{measurements} & Quatre polluants en \microgrammes{}, température en degrés Celsius et humidité relative en pourcentage. Les six valeurs doivent être numériques et finies.\\
+\bottomrule
+\end{tabularx}}
+
+\intertitre{Décision de publication}
+Le producteur sérialise le JSON en UTF-8 et utilise \code{sensor_id} comme clé Kafka. Pour un nombre fixe de partitions et un partitionnement stable, les mesures d'un capteur suivent la même partition. L'envoi synchrone facilite l'attribution de chaque accusé à son message, au prix d'un débit potentiellement inférieur à celui d'un envoi groupé.
+
+\chapitre{KAN-5 \quad KAN-6 \quad KAN-8 \quad KAN-9}{Protocole de validation}
+\intertitre{Publication et relecture ciblée}
+Le client \code{confluent-kafka} utilise IPv4, car Docker publie le port sur \code{127.0.0.1} alors que le nom \code{localhost} peut aussi désigner une adresse IPv6. Avec \code{acks=all}, le producteur attend l'accusé du courtier. Pour chaque message acquitté, le test conserve la partition et l'offset, sa position dans cette partition. Le consommateur de contrôle relit cette position et compare le contenu reçu au contenu envoyé.
+
+Le consommateur vérifie la clé et l'empreinte SHA-256 du message puis valide le JSON. Il ne modifie pas les offsets des autres groupes. Deux mesures pouvant partager le même horodatage, le couple partition et offset permet d'isoler exactement les envois du lot.
+
+\intertitre{Authentification et persistance PostgreSQL}
+Depuis Windows, \code{scripts/postgres_host.py} utilise \code{psycopg} pour vérifier l'accès TCP, la base, le rôle et le droit de connexion. Il vérifie aussi le refus d'un mot de passe incorrect. Avec \code{--record}, il stocke un identifiant unique dans \code{ta13_diagnostics.kan6_persistence} puis le relit.
+
+Après redémarrage du service, \code{--verify} exige une heure de démarrage plus récente et retrouve le même marqueur avec sa date d'insertion. Une variante interne, \code{scripts/check_postgres.py --restart}, automatise le redémarrage depuis Docker Compose. Ces contrôles préservent les tables métier.
+
+\intertitre{Indicateurs retenus}
+Pour un lot de $N$ tentatives, $A$ représente le nombre de messages acquittés et $R$ le nombre de relectures conformes. La durée de publication $T$ s'exprime en secondes. La latence $L_i$ mesure le temps écoulé entre l'envoi et l'accusé du message $i$.
+
+{\small
+\begin{tabularx}{\linewidth}{@{}L{43mm}Y@{}}
+\toprule
+\entete{Indicateur} & \entete{Calcul et interprétation}\\
+\midrule
+Latence moyenne & $\sum_{i=1}^{A} L_i/A$ sur les messages acquittés, en millisecondes.\\
+95\textsuperscript{e} centile & Après tri des latences par ordre croissant, valeur au rang $\lceil 0{,}95\,A\rceil$, en commençant à 1.\\
+Débit observé & $A/T$ messages acquittés par seconde, à la cadence de l'essai.\\
+Défaut d'acquittement & $100\,(N-A)/N$ en pourcentage. Une absence d'accusé laisse l'état de la livraison incertain.\\
+Relecture conforme & $R/A$ pour $A>0$. L'objectif est de retrouver chaque message acquitté avec son contenu initial.\\
+\bottomrule
+\end{tabularx}}
+
+\noteTA{Portée de la mesure.}{La latence d'acquittement ne mesure ni le temps de traitement Spark ni le délai d'affichage au tableau de bord. Sur un courtier unique, l'acquittement ne garantit aucune redondance entre machines.}
+
+\input{resultats.tex}
+
+\chapitre{KAN-9}{Démonstration et améliorations}
+\intertitre{Déroulement proposé pour la soutenance}
+{\small
+\begin{tabularx}{\linewidth}{@{}L{13mm}L{50mm}Y@{}}
+\toprule
+\entete{Étape} & \entete{Manipulation} & \entete{Preuve à montrer}\\
+\midrule
+01 & Identifier la révision Git et les services actifs. & Même identifiant de commit sur les deux postes. État des services Kafka et PostgreSQL dans Docker Compose.\\
+02 & Afficher trois messages simulés, graine 42. & Les identifiants varient et le deuxième message contient un pic valide de \pmfine{}.\\
+03 & Lister les trois topics puis publier un lot fini. & Nombre de messages acquittés, latence et débit. Montrer une partition et un offset, puis la valeur relue.\\
+04 & Contrôler PostgreSQL sur un environnement de démonstration. & Marqueur SQL retrouvé après le redémarrage. Masquer tout identifiant sensible dans les captures.\\
+05 & Présenter la suite du flux. & Expliquer comment Spark doit lire le message brut et appliquer les règles métier. Identifier les sorties à valider avec l'équipe.\\
+\bottomrule
+\end{tabularx}}
+
+\intertitre{Exemple de vérification depuis la racine du dépôt}
+{\small
+\begin{verbatim}
+python -m dataops.iot.topics --check-only
+python -m dataops.iot.producer --count 30 --seed 42 --interval 0 --verify
+\end{verbatim}}
+\intertitre{Limites et pistes de travail}
+\textbf{Réalisme des mesures.} Les pics sont tirés aléatoirement. Le générateur ne reproduit ni la saisonnalité ni la corrélation spatiale entre stations. Une extension pourrait rejouer des séries ouvertes horodatées et comparer leurs distributions aux données simulées.
+
+\textbf{Robustesse du transport.} Le courtier unique convient à une démonstration locale. Un essai complémentaire devrait suivre le comportement du producteur pendant une interruption et mesurer les doublons éventuels après la reprise.
+
+\textbf{Performance.} Pour choisir une cadence, comparer des lots de taille identique à différentes fréquences, conserver les paramètres et répéter chaque essai. Les mesures d'un seul poste ne permettent pas d'extrapoler la capacité d'un déploiement distribué.
+
+\intertitre{Sources du projet}
+{\small
+Pr. Yasmine LAMARI, \emph{Projet intégrateur Master DataOps/MLOps}, sujet fourni au groupe TA13, p.~1--3. Phase~1, exemple de données simulées et livrables attendus.\par
+\href{https://github.com/boubker-dev/TA_13_projet-dataops-mlops-air-quality_}{Dépôt GitHub de TA13}
+\quad\textbar\quad
+\href{https://github.com/boubker-dev/TA_13_projet-dataops-mlops-air-quality_/blob/6bdd79ee5ff4ba5c25b40bfc05b80b0e39e7d651/docs/infrastructure.md}{Protocole initial d'infrastructure}
+\quad\textbar\quad
+\href{https://ta13-dataops-mlops.atlassian.net/jira/software/projects/KAN/list}{Suivi Jira de TA13}\par
+}
+\end{document}

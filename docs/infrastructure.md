@@ -99,7 +99,7 @@ Résultat attendu : TcpTestSucceeded : True.
 - [x] Vérification des points de montage.
 - [x] Validation de la connectivité TCP depuis Windows.
 
-## 10. Tests complémentaires prévus
+## 10. Campagne complémentaire du 16 décembre 2026
 
 - KAN-5 : création et validation des trois topics Kafka.
 - KAN-6 : authentification, tests SQL et persistance PostgreSQL.
@@ -107,8 +107,7 @@ Résultat attendu : TcpTestSucceeded : True.
 - KAN-8 : ingestion des données avec le producer Kafka.
 - KAN-9 : validation globale et documentation des résultats.
 
-La persistance effective des données Kafka reste également
-à vérifier lors des tests fonctionnels.
+La relecture des messages Kafka et du marqueur PostgreSQL après redémarrage a été vérifiée sur le portable. Voir le [protocole](ingestion.md) et le [rapport](rapport/resultats.tex).
 
 ## 11. Arrêt des services
 
