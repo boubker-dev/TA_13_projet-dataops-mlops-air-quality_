@@ -25,3 +25,11 @@ __pycache__/
 # Fichiers temporaires Windows
 Thumbs.db
 Desktop.ini
+
+# Résultats propres à chaque poste
+preuves/
+docs/rapport/*.aux
+docs/rapport/*.toc
+docs/rapport/*.lof
+docs/rapport/*.out
+docs/rapport/*.pdf
