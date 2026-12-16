@@ -141,7 +141,11 @@ Sélectionner la branche de travail tant que les changements ne sont pas intégr
 ~~~powershell
 git switch feature/kan-5-9-ingestion
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-# Renseigner POSTGRES_PASSWORD en privé dans .env avant le premier démarrage.
+~~~
+
+Renseigner `POSTGRES_PASSWORD` en privé dans `.env` avant le premier démarrage. Une fois le fichier prêt, exécuter les commandes suivantes.
+
+~~~powershell
 docker compose config --quiet
 docker compose up -d --wait
 docker compose ps
@@ -159,7 +163,18 @@ Le [guide de reproduction](docs/ingestion.md) détaille la connexion, la simulat
 
 Sur le portable, le lot principal de 1 000 messages simulés a été acquitté et relu avant et après redémarrage. Le marqueur de diagnostic PostgreSQL a également été retrouvé. Ces essais couvrent le transport et la persistance. L'ETL Spark, les tables métier, Airflow, MLflow et les tableaux de bord sont des lots séparés.
 
-Les changements passent par des branches feature et des demandes de fusion. Ne jamais publier le fichier .env ou partager les mots de passe. Le contrôle sur le second ordinateur reste à effectuer.
+Boubker développe, teste et publie ses changements depuis son PC portable Windows. GitHub centralise le code de l'équipe. Chaque membre conserve ses propres secrets et volumes Docker.
+
+Après publication, exécuter les commandes suivantes depuis la branche de travail.
+
+```powershell
+git fetch origin
+git status --short --branch
+git rev-parse HEAD
+git rev-parse '@{upstream}'
+```
+
+Les deux identifiants doivent être identiques. Vérifier également que les fichiers attendus sont bien suivis et que le fichier local `.env` reste ignoré. Les demandes de fusion sont relues avant intégration dans `main`.
 
 ## 9. Livrables attendus
 

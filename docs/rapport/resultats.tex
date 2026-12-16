@@ -46,4 +46,4 @@ Le générateur tire les concentrations usuelles de \pmfine{} entre 4 et 20~\mic
 Les 26 tests unitaires ont réussi. Sur le courtier Kafka, les 1\,000 messages du lot principal ont été acquittés en 1,998~s, soit \textbf{500,49 messages/s}, avec zéro erreur de publication. La latence moyenne vaut 1,898~ms et le 95\textsuperscript{e} centile 2,747~ms. Le premier envoi a pris 525,56~ms, démarrage du client inclus.
 
 \intertitre{Persistance et contrôle des erreurs}
-Les 1\,000 messages de la partition 0, offsets 100 à 1\,099, ont été relus à l'identique avant et après redémarrage. PostgreSQL 17.12 a conservé le marqueur SQL et refusé un mot de passe incorrect. Un test séparé de courtier indisponible a produit une erreur et zéro accusé. La synchronisation avec le PC fixe reste à contrôler.
+Les 1\,000 messages de la partition 0, offsets 100 à 1\,099, ont été relus à l'identique avant et après redémarrage. PostgreSQL 17.12 a conservé le marqueur SQL et refusé un mot de passe incorrect. Un test séparé de courtier indisponible a produit une erreur et zéro accusé. Ces contrôles ont été effectués sur le PC portable de Boubker.

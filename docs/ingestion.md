@@ -95,6 +95,6 @@ Les polluants sont exprimés en µg/m³, la température en °C et l'humidité e
 
 ## 7. Reproduction et soutenance
 
-Sur le second ordinateur, cloner le dépôt, choisir la même révision, comparer `git rev-parse HEAD`, créer un environnement et une configuration locale propres puis répéter les étapes. Une égalité de révision ne garantit ni l'égalité des volumes ni celle des résultats de performance.
+Boubker réalise toute la recette sur son PC portable. Après publication, lancer `git fetch origin`, puis comparer `git rev-parse HEAD` avec `git rev-parse '@{upstream}'`. Vérifier que `git status --short --branch` ne signale aucun changement en attente. Depuis la même révision, répéter les tests et conserver les preuves de chaque lot séparément. Les volumes et le fichier `.env` restent locaux.
 
 Pour une démonstration courte, présenter les services sains et les trois topics, générer trois événements, publier un lot, comparer les compteurs puis montrer la relecture. Les fichiers de preuves sont privés par défaut. Les métriques de la campagne et le rapport LaTeX figurent dans `docs/rapport/`. Ne pas inclure de mot de passe ni de contenu du fichier .env dans une capture.

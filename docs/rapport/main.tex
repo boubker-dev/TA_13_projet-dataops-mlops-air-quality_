@@ -158,8 +158,8 @@ PostgreSQL & \code{127.0.0.1:5432} & \code{postgres:5432} & \code{postgres_data}
 \intertitre{Pourquoi déclarer les trois topics\,?}
 La création automatique est désactivée. Le script crée les topics manquants, avec une partition et une réplique par défaut, puis contrôle le responsable de chaque partition et les répliques synchronisées. Le producteur écrit dans \code{raw_data}. Spark alimentera \code{processed_data} et \code{anomalies}. Les données brutes restent ainsi disponibles pour rejouer un traitement.
 
-\intertitre{Reproduire le poste de travail}
-Le premier commit \code{c29e253} initialise le README. La configuration Docker provient du commit \code{6bdd79e}. Pour reproduire un essai, les deux postes doivent utiliser la même révision du code et chacun doit disposer de son propre fichier \code{.env} non versionné. Git ne réplique ni les secrets ni le contenu des volumes.
+\intertitre{Reproduire les essais sur le PC portable}
+Le premier commit \code{c29e253} initialise le README. La configuration Docker provient du commit \code{6bdd79e}. Boubker réalise ses essais sur son PC portable. Après publication, il actualise les références Git et compare le commit local à celui de la branche distante. Le fichier \code{.env} et le contenu des volumes restent sur le portable.
 
 \chapitre{KAN-7 \quad KAN-8}{Du capteur simulé au message Kafka}
 Le simulateur alterne entre des capteurs fictifs situés près d'Agadir. Chaque identifiant conserve les mêmes coordonnées pendant l'essai. Une graine numérique permet de reproduire les mesures et les pics. L'horodatage reste celui de la génération en UTC et se termine par la lettre \code{Z}.
@@ -235,7 +235,7 @@ Relecture conforme & $R/A$ pour $A>0$. L'objectif est de retrouver chaque messag
 \toprule
 \entete{Étape} & \entete{Manipulation} & \entete{Preuve à montrer}\\
 \midrule
-01 & Identifier la révision Git et les services actifs. & Même identifiant de commit sur les deux postes. État des services Kafka et PostgreSQL dans Docker Compose.\\
+01 & Identifier la révision Git et les services actifs. & Même commit sur le portable et sur GitHub. État des services Kafka et PostgreSQL dans Docker Compose.\\
 02 & Afficher trois messages simulés, graine 42. & Les identifiants varient et le deuxième message contient un pic valide de \pmfine{}.\\
 03 & Lister les trois topics puis publier un lot fini. & Nombre de messages acquittés, latence et débit. Montrer une partition et un offset, puis la valeur relue.\\
 04 & Contrôler PostgreSQL sur un environnement de démonstration. & Marqueur SQL retrouvé après le redémarrage. Masquer tout identifiant sensible dans les captures.\\

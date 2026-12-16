@@ -39,6 +39,10 @@ de développement utilisé pour la validation.
 
 Les deux services utilisent le réseau air-quality-network.
 
+Boubker effectue les tests sur son PC portable Windows. Les clients de ce poste peuvent utiliser `127.0.0.1` en IPv4. Dans le réseau Docker, les autres conteneurs utilisent les noms de service et les ports internes du tableau.
+
+Si le port hôte Kafka change, adapter ensemble `KAFKA_PORT` et le port de `KAFKA_BOOTSTRAP_SERVERS` dans `.env`. Par exemple, avec `KAFKA_PORT=19092`, annoncer `KAFKA_BOOTSTRAP_SERVERS=localhost:19092` et indiquer cette même adresse au client Windows. Le port interne reste 29092. Adapter les tests TCP aux ports hôtes choisis.
+
 Les ports sont exposés uniquement sur l'interface locale
 127.0.0.1.
 
@@ -70,7 +74,7 @@ Depuis la racine du dépôt Git :
 ```powershell
 docker compose config --quiet
 docker compose pull
-docker compose up -d
+docker compose up -d --wait
 docker compose ps -a
 ```
 
@@ -85,7 +89,7 @@ Test-NetConnection -ComputerName 127.0.0.1 -Port 9092
 Test-NetConnection -ComputerName 127.0.0.1 -Port 5432
 ```
 
-Résultat attendu : TcpTestSucceeded : True.
+La propriété `TcpTestSucceeded` doit valoir `True` pour les deux ports. Ces tests valident la connexion depuis Windows. Pour vérifier les opérations applicatives, contrôler séparément la livraison des messages et la lecture des données SQL.
 
 ## 9. Tests réalisés le 12 décembre 2026
 
