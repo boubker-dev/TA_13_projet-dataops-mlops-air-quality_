@@ -1,6 +1,6 @@
 # Phase 1 · Installation et recette TA13
 
-Le point de départ est la racine du dépôt sur la branche `feature/kan-5-9-ingestion` ou une révision qui la contient. Utiliser Python 3.11, Git et Docker Compose v2 ou ultérieur. Les exemples utilisent PowerShell. Le client se connecte en IPv4, car le port hôte est lié à 127.0.0.1.
+Depuis la racine du dépôt, utiliser la branche `feature/boubker-infrastructure` ou une révision qui la contient. Le [tableau de suivi](../README.md#contribution-de-boubker) relie chaque ticket Jira à son code et indique les canaux Slack. Utiliser Python 3.11, Git et Docker Compose v2 ou ultérieur. Les exemples utilisent PowerShell. Le client se connecte en IPv4, car le port hôte est lié à 127.0.0.1.
 
 ## 1. Démarrer les services · KAN-2 et KAN-4
 

@@ -25,6 +25,23 @@ Le projet vise à développer une plateforme de surveillance de la qualité de l
 
 Tous les membres participent aux tests d’intégration, à la documentation de leurs contributions et à la démonstration finale.
 
+### Contribution de Boubker
+
+La branche `feature/boubker-infrastructure` regroupe les huit tickets ci-dessous. La [demande de fusion nº 1](https://github.com/boubker-dev/TA_13_projet-dataops-mlops-air-quality_/pull/1) permet de relire l’ensemble avant intégration. Les tickets Jira décrivent les critères de validation. Sur Slack, utilisez `#infrastructure` pour l’environnement local et `#dataops-etl` pour la lecture du flux par Spark.
+
+| Ticket Jira | Travail de Boubker | Élément à contrôler |
+|---|---|---|
+| [KAN-1](https://ta13-dataops-mlops.atlassian.net/browse/KAN-1) | Dépôt partagé et accès des collaborateurs | [Équipe](#2-équipe-et-responsabilités) et historique Git |
+| [KAN-2](https://ta13-dataops-mlops.atlassian.net/browse/KAN-2) | Environnement du PC portable et synchronisation avec GitHub | [Installation](#7-installation-et-démarrage) et [exclusions Git](.gitignore) |
+| [KAN-4](https://ta13-dataops-mlops.atlassian.net/browse/KAN-4) | Kafka et PostgreSQL avec Docker Compose | [Configuration](docker-compose.yml) et [guide Docker](docs/infrastructure.md) |
+| [KAN-5](https://ta13-dataops-mlops.atlassian.net/browse/KAN-5) | Création et contrôle des trois topics Kafka | [Gestion des topics](dataops/iot/topics.py) |
+| [KAN-6](https://ta13-dataops-mlops.atlassian.net/browse/KAN-6) | Authentification et persistance de la ligne témoin SQL | [Test PostgreSQL](scripts/postgres_host.py) |
+| [KAN-7](https://ta13-dataops-mlops.atlassian.net/browse/KAN-7) | Simulation de trois capteurs et de pics de pollution | [Simulateur JSON](dataops/iot/simulator.py) |
+| [KAN-8](https://ta13-dataops-mlops.atlassian.net/browse/KAN-8) | Publication dans `raw_data` et relecture des événements | [Producteur et vérification](dataops/iot/producer.py) |
+| [KAN-9](https://ta13-dataops-mlops.atlassian.net/browse/KAN-9) | Validation et rapport technique individuel | [Protocole](docs/ingestion.md), [tests](tests/) et [résultats](docs/rapport/resultats.tex) |
+
+Pour la suite, [KAN-10](https://ta13-dataops-mlops.atlassian.net/browse/KAN-10) confie à Abdelaaziz la lecture de `raw_data` avec Spark. Le [contrat JSON](docs/ingestion.md#6-contrat-avec-le-consommateur-spark) précise les champs et les unités. Les sorties `processed_data` et `anomalies` relèvent du traitement en aval.
+
 ## 3. Architecture cible
 
 ```mermaid
@@ -139,7 +156,7 @@ cd TA_13_projet-dataops-mlops-air-quality_
 Sélectionner la branche de travail tant que les changements ne sont pas intégrés dans main. Si le projet fonctionne déjà sur cette machine, ne pas recréer le fichier .env ni lancer une deuxième pile.
 
 ~~~powershell
-git switch feature/kan-5-9-ingestion
+git switch feature/boubker-infrastructure
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ~~~
 

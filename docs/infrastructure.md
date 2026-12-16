@@ -13,7 +13,8 @@ pour la qualité de l'air.
 - Responsable : BOUASKIOUNE Mly Boubker
 - Groupe : TA13
 - Encadrante : Pr. Yasmine LAMARI
-- Référence Jira : KAN-4
+- [KAN-4 dans Jira](https://ta13-dataops-mlops.atlassian.net/browse/KAN-4) · [Suivi des huit tickets de Boubker](../README.md#contribution-de-boubker)
+- Branche `feature/boubker-infrastructure` · Canal Slack `#infrastructure`
 
 ## 3. Technologies utilisées
 
