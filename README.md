@@ -9,7 +9,7 @@
 - **Groupe :** TA_13
 - **Encadrante :** Pr. Yasmine LAMARI ([@ylamari-tech](https://github.com/ylamari-tech))
 - **État :** en cours de développement
-- **Calendrier de réalisation :** 2 semaines (14 jours)
+- **Planning de référence :** [Jira TA13](https://ta13-dataops-mlops.atlassian.net/jira/software/projects/KAN/list) · objectif interne le 27 décembre 2026 · remise le 28 décembre à 23 h 59
 
 Le projet vise à développer une plateforme de surveillance de la qualité de l’air capable de collecter des données de capteurs IoT en streaming, de les nettoyer et de les stocker, de détecter des anomalies, d’entraîner et de déployer des modèles d’intelligence artificielle, puis de visualiser les résultats.
 
@@ -17,11 +17,11 @@ Le projet vise à développer une plateforme de surveillance de la qualité de l
 
 | Étudiant | GitHub | Responsabilité principale |
 |---|---|---|
-| Boubker | [boubker-dev](https://github.com/boubker-dev) | Infrastructure Docker, GitHub, simulation IoT et ingestion Kafka |
+| Boubker | [boubker-dev](https://github.com/boubker-dev) | Infrastructure Docker, GitHub, simulation IoT, ingestion Kafka, intégration et préparation de la soutenance |
 | Abdelaaziz | [azzi-abdelaaziz](https://github.com/azzi-abdelaaziz) | ETL Streaming, qualité des données, anomalies et PostgreSQL |
 | Abdennasser | [ABDENNASSER1996](https://github.com/ABDENNASSER1996) | Orchestration Airflow, DAGs, sensors, backfill et alertes |
 | Brahim | [brahimaskarne](https://github.com/brahimaskarne) | Machine Learning, MLflow et API FastAPI |
-| Hamid | [hamid-gouaazri](https://github.com/hamid-gouaazri) | Tableaux de bord, coordination du rapport et de la soutenance |
+| Hamid | [hamid-gouaazri](https://github.com/hamid-gouaazri) | Data Catalog, tableaux de bord et coordination du rapport |
 
 Tous les membres participent aux tests d’intégration, à la documentation de leurs contributions et à la démonstration finale.
 
@@ -77,11 +77,11 @@ FastAPI : modèle en production
 
 **Catalogue de données (optionnel) :** documentation des sources, de la lignée et des indicateurs de qualité.
 
-Le déploiement local des services reposera sur Docker Compose.
+Le déploiement local des services repose sur Docker Compose.
 
-## 4. Phases de réalisation et planning sur deux semaines
+## 4. Phases de réalisation et calendrier de décembre 2026
 
-Le sujet pédagogique propose quatre phases sur sept semaines. Le délai restant étant de 14 jours, les cinq étudiants travailleront en parallèle. Le planning suivant est un objectif interne de réalisation, sans modification des exigences du sujet.
+Les cinq étudiants avancent en parallèle. Les échéances par ticket sont suivies dans Jira et les échanges techniques dans Slack.
 
 ### Travaux prévus par phase
 
@@ -92,20 +92,20 @@ Le sujet pédagogique propose quatre phases sur sept semaines. Le délai restant
 | 3 — Cycle de vie ML | Expérimenter plusieurs modèles, suivre paramètres/métriques/artefacts avec MLflow Tracking, gérer les versions et les promotions du modèle avec MLflow Registry (Staging → Production, selon le sujet), intégrer MLflow à Airflow via un opérateur personnalisé, exposer le modèle de production avec FastAPI. |
 | 4 — Data Catalog et visualisation | Tableaux de bord de qualité de l’air, performance/dérive ML et métriques DataOps. Catalogue optionnel : sources, lignée, complétude et fraîcheur des données. |
 
-### Planning opérationnel
+### Jalons Jira
 
-| Période | Boubker | Abdelaaziz | Abdennasser | Brahim | Hamid |
-|---|---|---|---|---|---|
-| J1–J2 | GitHub, Docker Compose, Kafka, PostgreSQL, contrat JSON | Schéma SQL, contrat ETL, tests sur échantillons | Environnement Airflow et structure du DAG | Dataset simulé, stratégie d’évaluation | Structure du rapport et préparation Metabase |
-| J3–J6 | Simulateur IoT et Producer Kafka | Consumer, nettoyage, métriques, anomalies, stockage | DAG quotidien, sensors, validation des données | Régression logistique, Random Forest et MLflow Tracking | Tableaux de bord de qualité de l’air |
-| J7 | Première intégration | Première intégration | Première intégration | Première intégration | Première démonstration |
-| J8–J10 | Intégration Docker et tests | Tests ETL, batch et validation des attentes Spark | Backfill, alertes et opérateur MLflow personnalisé | Registry, promotion conditionnelle et API FastAPI | Tableaux de bord ML et DataOps |
-| J11–J12 | Tests de bout en bout et corrections | Tests et métriques réelles | Tests des DAGs et des échecs | Évaluation du modèle et tests API | Assemblage du rapport et vérification des résultats |
-| J13–J14 | Stabilisation | Validation finale | Validation finale | Validation finale | Finalisation des livrables et répétition collective |
+| Lot | Tickets | Décembre 2026 |
+|---|---|---|
+| Infrastructure et ingestion | KAN-4 à 9 | 16 au 18 |
+| Traitements Spark | KAN-10 à 16 | 16 au 21 |
+| Airflow | KAN-17 à 23 | 15 au 25 |
+| MLflow et API | KAN-24 à 30 | 16 au 25 |
+| Catalogue et visualisation | KAN-31 à 36 | 16 au 26 |
+| Intégration et livrables | KAN-37 à 40 | 16 au 27 |
 
 Le DAG quotidien suivra la séquence : extraction des données → validation de leur qualité → entraînement → évaluation → comparaison avec le modèle en production → déploiement uniquement si le nouveau modèle est meilleur.
 
-Les priorités sont la chaîne fonctionnelle de bout en bout, les exigences du sujet, les tests et la documentation d’installation. Le catalogue optionnel et les autres pistes ML (prédiction H+1, clustering) seront abordés selon le temps disponible. L’ETL peut démarrer en Python, mais les scripts Spark mentionnés dans les livrables restent à traiter ou à clarifier auprès de l’encadrante. Chaque membre documentera sa contribution et participera à la soutenance de 20 minutes.
+L'équipe a retenu Spark Structured Streaming pour l'ETL et prévu un catalogue simplifié dans KAN-31 et KAN-32. Chaque membre documente sa contribution et participe à la soutenance de 20 minutes.
 
 ## 5. Données et modélisation
 
@@ -115,11 +115,11 @@ Le premier objectif ML retenu est la classification binaire Normal/Anomalie. La 
 
 ## 6. Technologies prévues
 
-- **DataOps :** Python, Apache Kafka, Spark Structured Streaming ou Python pour l’ETL, PostgreSQL, Apache Airflow.
+- **DataOps :** Python, Apache Kafka, Spark Structured Streaming avec Python pour l’ETL, PostgreSQL, Apache Airflow.
 - **MLOps :** Scikit-learn, MLflow, FastAPI ; XGBoost selon les expérimentations.
 - **Infrastructure :** Docker, Docker Compose, Git, GitHub.
 - **Visualisation :** Metabase (choix proposé par l’équipe).
-- **Documentation :** Markdown, LaTeX (Overleaf), GitHub Issues et Pull Requests.
+- **Documentation :** Markdown, LaTeX (Overleaf), Jira, Slack et GitHub Pull Requests.
 
 ## 7. Installation et démarrage
 
@@ -142,13 +142,22 @@ docker compose version
 docker run --rm hello-world
 ```
 
-Le test Hello World a été validé sur la machine principale de Boubker. Les instructions de configuration des variables d’environnement, de lancement des services et de tests seront ajoutées après validation du fichier Docker Compose. Les mots de passe et tokens ne doivent jamais être publiés dans le dépôt.
+Sur le PC portable de Boubker, le conteneur de test Hello World a renvoyé le code de sortie 0. La configuration Docker du projet fait l'objet de [KAN-4](https://github.com/boubker-dev/TA_13_projet-dataops-mlops-air-quality_/pull/2).
 
-## 8. Collaboration et état d’avancement
+## 8. Travail sur le PC portable de Boubker
 
-Le dépôt GitHub et les accès des collaborateurs sont configurés, y compris celui de l’encadrante. L’environnement Docker de la machine principale est opérationnel. Les services du projet ne sont pas encore déployés.
+Boubker développe, teste et publie ses changements depuis son PC portable Windows. GitHub centralise le code de l'équipe. Chaque membre conserve ses propres secrets et volumes Docker.
 
-Branches prévues : `main` (version stable), `develop` (intégration) et branches `feature/*` pour les contributions. Les changements seront intégrés au moyen de Pull Requests. Les tâches et les difficultés pourront être suivies dans GitHub Issues. Les deux ordinateurs de Boubker seront synchronisés via GitHub ; les fichiers locaux et les volumes Docker ne sont pas synchronisés automatiquement.
+Après publication, exécuter les commandes suivantes depuis la branche de travail.
+
+```powershell
+git fetch origin
+git status --short --branch
+git rev-parse HEAD
+git rev-parse '@{upstream}'
+```
+
+Les deux identifiants doivent être identiques. Vérifier également que les fichiers attendus sont bien suivis et que le fichier local `.env` reste ignoré. Les demandes de fusion sont relues avant intégration dans `main`.
 
 ## 9. Livrables attendus
 
