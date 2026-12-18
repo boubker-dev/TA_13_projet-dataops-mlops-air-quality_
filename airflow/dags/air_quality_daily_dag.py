@@ -23,6 +23,8 @@ import psycopg2
 from airflow import DAG
 from airflow.operators.python import BranchPythonOperator, PythonOperator
 from airflow.utils.trigger_rule import TriggerRule
+from air_quality_alerts import notify_task_failure
+from mlflow_operator import MLflowRegistryOperator
 from air_quality_sensors import (
     AirQualityDataAvailabilitySensor,
     StreamingCompletionSensor,
@@ -316,6 +318,7 @@ default_args = {
     "email_on_retry": False,
     "retries": 1,
     "retry_delay": timedelta(minutes=2),
+    "on_failure_callback": notify_task_failure,
 }
 
 with DAG(
@@ -326,7 +329,7 @@ with DAG(
     start_date=datetime(2026, 12, 15),
     catchup=False,
     max_active_runs=1,
-    tags=["ta13", "air-quality", "phase-2", "kan-18", "kan-19"],
+    tags=["ta13", "air-quality", "phase-2", "kan-18", "kan-19", "kan-21", "kan-22"],
 ) as dag:
     t_check_pg = PythonOperator(
         task_id="check_postgres_connection",
@@ -372,6 +375,13 @@ with DAG(
         python_callable=evaluate_model,
     )
 
+    t_mlflow_log = MLflowRegistryOperator(
+        task_id="log_to_mlflow_registry",
+        model_name="air_quality_anomaly_detector",
+        experiment_name="ta13_air_quality_airflow",
+        fail_on_unreachable=False,
+    )
+
     t_compare = BranchPythonOperator(
         task_id="compare_with_production",
         python_callable=compare_with_production,
@@ -393,5 +403,5 @@ with DAG(
         trigger_rule=TriggerRule.NONE_FAILED_MIN_ONE_SUCCESS,
     )
 
-    t_check_pg >> t_wait_data >> t_wait_streaming >> t_extract >> t_validate >> t_train >> t_evaluate >> t_compare
+    t_check_pg >> t_wait_data >> t_wait_streaming >> t_extract >> t_validate >> t_train >> t_evaluate >> t_mlflow_log >> t_compare
     t_compare >> [t_promote, t_skip] >> t_summary
