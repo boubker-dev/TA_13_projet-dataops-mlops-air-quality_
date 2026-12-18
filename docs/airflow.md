@@ -45,3 +45,16 @@ Séquence des tâches :
 6. `compare_with_production` : branchement conditionnel (`BranchPythonOperator`) comparant le F1 candidat au seuil de production.
 7. `promote_model` ou `skip_promotion` : applique la décision de promotion.
 8. `pipeline_summary` : persiste le bilan d'exécution dans PostgreSQL de manière idempotente (`ON CONFLICT (run_date) DO UPDATE`).
+
+## 5. Capteurs (Sensors) Airflow et contrôle des dépendances (KAN-19)
+
+Fichier : `airflow/plugins/air_quality_sensors.py` — intégré au début du DAG `air_quality_daily_pipeline`.
+
+| Sensor (`task_id`) | Rôle | Paramètres de contrôle |
+|---|---|---|
+| `AirQualityDataAvailabilitySensor` (`wait_for_new_data`) | Vérifie l'arrivée de nouvelles mesures pour `{{ ds }}` dans `air_quality_measurements` | `poke_interval=30s`, `timeout=600s`, `mode="reschedule"` |
+| `StreamingCompletionSensor` (`wait_for_streaming_completion`) | Attend la fin du traitement streaming/ETL (`COMPLETED` / `SUCCESS` / `DONE` dans `etl_streaming_status`) | `poke_interval=30s`, `timeout=600s`, `mode="reschedule"` |
+
+- Le mode `reschedule` libère le slot d'exécution entre deux vérifications (`poke_interval=30s`).
+- Le temps d'attente maximal est borné à **10 minutes (`timeout=600s`)** pour éviter tout blocage indéfini.
+- La variable `AIRFLOW_STRICT_SENSORS=true` active le mode strict dès que les tables ETL de la Phase 1 sont alimentées en continu.

@@ -23,6 +23,10 @@ import psycopg2
 from airflow import DAG
 from airflow.operators.python import BranchPythonOperator, PythonOperator
 from airflow.utils.trigger_rule import TriggerRule
+from air_quality_sensors import (
+    AirQualityDataAvailabilitySensor,
+    StreamingCompletionSensor,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -322,11 +326,30 @@ with DAG(
     start_date=datetime(2026, 12, 15),
     catchup=False,
     max_active_runs=1,
-    tags=["ta13", "air-quality", "phase-2", "kan-18"],
+    tags=["ta13", "air-quality", "phase-2", "kan-18", "kan-19"],
 ) as dag:
     t_check_pg = PythonOperator(
         task_id="check_postgres_connection",
         python_callable=check_postgres_connection,
+    )
+
+    t_wait_data = AirQualityDataAvailabilitySensor(
+        task_id="wait_for_new_data",
+        target_date="{{ ds }}",
+        min_records=1,
+        allow_fallback_when_table_missing=os.getenv("AIRFLOW_STRICT_SENSORS", "false").lower() != "true",
+        poke_interval=30,
+        timeout=600,
+        mode="reschedule",
+    )
+
+    t_wait_streaming = StreamingCompletionSensor(
+        task_id="wait_for_streaming_completion",
+        target_date="{{ ds }}",
+        allow_fallback_when_table_missing=os.getenv("AIRFLOW_STRICT_SENSORS", "false").lower() != "true",
+        poke_interval=30,
+        timeout=600,
+        mode="reschedule",
     )
 
     t_extract = PythonOperator(
@@ -370,5 +393,5 @@ with DAG(
         trigger_rule=TriggerRule.NONE_FAILED_MIN_ONE_SUCCESS,
     )
 
-    t_check_pg >> t_extract >> t_validate >> t_train >> t_evaluate >> t_compare
+    t_check_pg >> t_wait_data >> t_wait_streaming >> t_extract >> t_validate >> t_train >> t_evaluate >> t_compare
     t_compare >> [t_promote, t_skip] >> t_summary
