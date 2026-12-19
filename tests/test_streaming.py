@@ -8,7 +8,11 @@ except ModuleNotFoundError:
 
 from pyspark.sql import SparkSession
 
-from dataops.streaming.consumer import air_quality_metrics, clean_events, validate_events
+from dataops.streaming.consumer import (
+    ANOMALY_THRESHOLDS, air_quality_metrics, clean_events, detect_anomalies,
+    kafka_messages, validate_events,
+)
+from dataops.streaming.storage import decode_processed
 
 
 def event(pm25=10.0, sensor_id="CAP_001", timestamp="2026-12-18T12:00:05Z"):
@@ -87,6 +91,55 @@ class StreamingTransformTests(unittest.TestCase):
         self.assertEqual(first.avg_pm10, 30.0)
         self.assertEqual(first.max_pm10, 40.0)
         self.assertEqual(sum(row.measurement_count for row in result), 4)
+
+    def test_anomaly_rules_and_kafka_routing(self):
+        multiple = event(90, "CAP_002")
+        multiple["measurements"].update(no2=80, o3=120)
+        events = [event(10), event(50), multiple, event(-1)]
+        records = [(record["sensor_id"], json.dumps(record)) for record in events]
+        cleaned = clean_events(validate_events(self.messages(records)))
+
+        classified = detect_anomalies(cleaned)
+        results = {row.offset: row for row in classified.collect()}
+        self.assertEqual(set(results), {0, 1, 2})
+        self.assertFalse(results[0].is_anomaly)
+        self.assertEqual(results[0].anomaly_reasons, [])
+        self.assertTrue(results[1].is_anomaly)
+        self.assertEqual(results[1].anomaly_reasons, ["pm2_5"])
+        self.assertTrue(results[2].is_anomaly)
+        self.assertEqual(results[2].anomaly_reasons, ["pm2_5", "pm10", "no2", "o3"])
+
+        output = kafka_messages(classified, "processed_data", "anomalies").collect()
+        messages = {(row.topic, json.loads(row.value)["event_id"]): (row.key, json.loads(row.value))
+                    for row in output}
+        self.assertEqual(len(output), 5)
+        self.assertEqual(set(messages), {
+            ("processed_data", "raw_data:0:0"), ("processed_data", "raw_data:0:1"),
+            ("processed_data", "raw_data:0:2"), ("anomalies", "raw_data:0:1"),
+            ("anomalies", "raw_data:0:2"),
+        })
+        key, payload = messages[("processed_data", "raw_data:0:2")]
+        self.assertEqual(key, "CAP_002")
+        self.assertEqual(payload["timestamp"], "2026-12-18T12:00:05.000Z")
+        self.assertEqual(payload["source_topic"], "raw_data")
+        self.assertEqual(payload["source_partition"], 0)
+        self.assertEqual(payload["source_offset"], 2)
+        self.assertEqual(payload["anomaly_reasons"], ["pm2_5", "pm10", "no2", "o3"])
+        self.assertTrue(payload["is_anomaly"])
+        self.assertEqual(messages[("anomalies", "raw_data:0:2")], (key, payload))
+        self.assertEqual(decode_processed(key, json.dumps(payload)), payload)
+        with self.assertRaises(ValueError):
+            decode_processed("CAP_999", json.dumps(payload))
+        with self.assertRaises(ValueError):
+            decode_processed(key, json.dumps({**payload, "is_anomaly": False}))
+
+    def test_custom_anomaly_threshold(self):
+        record = event(30)
+        cleaned = clean_events(validate_events(self.messages([("CAP_001", json.dumps(record))])))
+        thresholds = {**ANOMALY_THRESHOLDS, "pm2_5": 30.0}
+        result = detect_anomalies(cleaned, thresholds).first()
+        self.assertEqual(result.anomaly_reasons, ["pm2_5"])
+        self.assertTrue(result.is_anomaly)
 
 
 if __name__ == "__main__":

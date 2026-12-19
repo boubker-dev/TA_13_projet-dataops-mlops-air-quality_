@@ -1,6 +1,7 @@
-"""KAN-10 à KAN-12 : consommation Kafka et préparation des mesures IoT."""
+"""KAN-10 à KAN-15 : traitement Kafka et persistance PostgreSQL."""
 
 import argparse
+import math
 import os
 from pathlib import Path
 
@@ -11,6 +12,8 @@ from pyspark.sql import DataFrame, SparkSession, functions as F, types as T
 KAFKA_PACKAGE = "org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.8"
 POLLUTANTS = ("pm2_5", "pm10", "no2", "o3")
 MEASUREMENTS = (*POLLUTANTS, "temperature", "humidity")
+# Seuils pédagogiques en µg/m³ adaptés aux pics du simulateur.
+ANOMALY_THRESHOLDS = {"pm2_5": 50.0, "pm10": 75.0, "no2": 80.0, "o3": 120.0}
 EVENT_SCHEMA = T.StructType([
     T.StructField("sensor_id", T.StringType()),
     T.StructField("timestamp", T.StringType()),
@@ -125,6 +128,39 @@ def air_quality_metrics(cleaned: DataFrame, window_duration: str = "1 minute",
     )
 
 
+def detect_anomalies(cleaned: DataFrame, thresholds: dict[str, float] | None = None) -> DataFrame:
+    """Identifier les polluants dont la concentration atteint le seuil métier."""
+    thresholds = ANOMALY_THRESHOLDS if thresholds is None else thresholds
+    reasons = [
+        F.when(F.col(name) >= F.lit(thresholds[name]), F.lit(name))
+        for name in POLLUTANTS
+    ]
+    return (cleaned.withColumn("anomaly_reasons", F.array_compact(F.array(*reasons)))
+            .withColumn("is_anomaly", F.size("anomaly_reasons") > 0))
+
+
+def kafka_messages(classified: DataFrame, processed_topic: str, anomalies_topic: str) -> DataFrame:
+    """Publier chaque mesure valide et une copie de chaque anomalie."""
+    payload = F.struct(
+        F.concat_ws(":", "topic", F.col("partition").cast("string"),
+                    F.col("offset").cast("string")).alias("event_id"),
+        "sensor_id", F.col("event_time").alias("timestamp"),
+        "lat", "lon", *MEASUREMENTS, "status", "is_anomaly", "anomaly_reasons",
+        F.col("topic").alias("source_topic"), F.col("partition").alias("source_partition"),
+        F.col("offset").alias("source_offset"), "kafka_timestamp",
+    )
+    destinations = F.when(
+        F.col("is_anomaly"), F.array(F.lit(processed_topic), F.lit(anomalies_topic)),
+    ).otherwise(F.array(F.lit(processed_topic)))
+
+    return classified.select(
+        F.col("sensor_id").alias("key"),
+        F.to_json(payload, {"timestampFormat": "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", "timeZone": "UTC",
+                            "ignoreNullFields": "false"}).alias("value"),
+        F.explode(destinations).alias("topic"),
+    )
+
+
 def show_batch(batch: DataFrame, batch_id: int) -> None:
     print(f"\nMicro-lot {batch_id}", flush=True)
     batch.show(20, truncate=False)
@@ -135,13 +171,23 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bootstrap", default=os.getenv("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092"))
     parser.add_argument("--topic", default=os.getenv("KAFKA_TOPIC_RAW", "raw_data"))
-    parser.add_argument("--view", choices=("validation", "metrics"), default="metrics")
+    parser.add_argument("--view", choices=("validation", "metrics", "publish", "storage"), default="metrics")
+    parser.add_argument("--processed-topic", default=os.getenv("KAFKA_TOPIC_PROCESSED", "processed_data"))
+    parser.add_argument("--anomalies-topic", default=os.getenv("KAFKA_TOPIC_ANOMALIES", "anomalies"))
+    for name, threshold in ANOMALY_THRESHOLDS.items():
+        parser.add_argument(f"--{name.replace('_', '-')}-threshold", type=float, default=threshold)
     parser.add_argument("--starting-offsets", choices=("earliest", "latest"), default="earliest")
     parser.add_argument("--checkpoint-dir", type=Path, default=None)
     parser.add_argument("--window", default="1 minute")
     parser.add_argument("--lateness", default="2 minutes")
     parser.add_argument("--once", action="store_true", help="Traiter les messages disponibles puis terminer")
     args = parser.parse_args()
+    thresholds = {name: getattr(args, f"{name}_threshold") for name in POLLUTANTS}
+    if args.view == "publish":
+        if not all(math.isfinite(value) and value > 0 for value in thresholds.values()):
+            parser.error("Les seuils d'anomalie doivent être finis et strictement positifs")
+        if len({args.topic, args.processed_topic, args.anomalies_topic}) != 3:
+            parser.error("Les trois topics Kafka doivent être distincts")
 
     spark = (SparkSession.builder.appName("TA13-AirQuality-ETL")
              .master("local[2]")
@@ -152,18 +198,30 @@ def main() -> None:
     spark.sparkContext.setLogLevel("WARN")
 
     try:
-        messages = read_kafka(spark, args.bootstrap, args.topic, args.starting_offsets)
-        validated = validate_events(messages)
-        if args.view == "validation":
-            output = validated.drop("raw_payload")
-            mode = "append"
+        if args.view == "storage":
+            from dataops.streaming.storage import initialize_schema, store_batch
+
+            initialize_schema()
+            messages = read_kafka(spark, args.bootstrap, args.processed_topic, args.starting_offsets)
+            writer = messages.writeStream.outputMode("append").foreachBatch(store_batch)
         else:
-            output = air_quality_metrics(clean_events(validated), args.window, args.lateness)
-            mode = "update"
+            messages = read_kafka(spark, args.bootstrap, args.topic, args.starting_offsets)
+            validated = validate_events(messages)
+            if args.view == "validation":
+                output = validated.drop("raw_payload")
+                writer = output.writeStream.outputMode("append").foreachBatch(show_batch)
+            elif args.view == "metrics":
+                output = air_quality_metrics(clean_events(validated), args.window, args.lateness)
+                writer = output.writeStream.outputMode("update").foreachBatch(show_batch)
+            else:
+                classified = detect_anomalies(clean_events(validated), thresholds)
+                output = kafka_messages(classified, args.processed_topic, args.anomalies_topic)
+                writer = (output.writeStream.outputMode("append").format("kafka")
+                          .option("kafka.bootstrap.servers", args.bootstrap)
+                          .option("kafka.acks", "all"))
 
         checkpoint = args.checkpoint_dir or Path("preuves/streaming") / args.view
-        writer = (output.writeStream.outputMode(mode).foreachBatch(show_batch)
-                  .option("checkpointLocation", str(checkpoint.resolve())))
+        writer = writer.option("checkpointLocation", str(checkpoint.resolve()))
         writer = writer.trigger(availableNow=True) if args.once else writer.trigger(processingTime="5 seconds")
         query = writer.start()
         try:
