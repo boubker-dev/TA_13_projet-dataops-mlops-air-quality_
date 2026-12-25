@@ -33,3 +33,6 @@ docs/rapport/*.toc
 docs/rapport/*.lof
 docs/rapport/*.out
 docs/rapport/*.pdf
+
+# Apache Airflow logs
+airflow/logs/
