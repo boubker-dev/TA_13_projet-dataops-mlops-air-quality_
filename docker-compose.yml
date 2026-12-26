@@ -1,8 +1,38 @@
-
 # ============================================================
 # Projet TA13 - DataOps & MLOps - Qualite de l'air
-# Infrastructure locale - Phase 1
+# Infrastructure locale - Phase 1 & Phase 2 (Apache Airflow)
 # ============================================================
+
+x-airflow-common:
+  &airflow-common
+  image: ${AIRFLOW_IMAGE_NAME:-apache/airflow:2.10.4-python3.11}
+  environment:
+    &airflow-common-env
+    TZ: "${TZ:-UTC}"
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${AIRFLOW_DB_USER:-airflow}:${AIRFLOW_DB_PASSWORD:?AIRFLOW_DB_PASSWORD requis}@airflow-postgres:5432/${AIRFLOW_DB_NAME:-airflow}
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__API__AUTH_BACKENDS: "airflow.api.auth.backend.basic_auth,airflow.api.auth.backend.session"
+    AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: "true"
+    AIRFLOW_CONN_AIR_QUALITY_POSTGRES: "postgresql://${POSTGRES_USER:-air_quality_user}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD requis}@postgres:5432/${POSTGRES_DB:-air_quality}"
+    POSTGRES_HOST: "postgres"
+    POSTGRES_PORT: "5432"
+    POSTGRES_DB: "${POSTGRES_DB:-air_quality}"
+    POSTGRES_USER: "${POSTGRES_USER:-air_quality_user}"
+    POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD requis}"
+  volumes:
+    - ./airflow/dags:/opt/airflow/dags
+    - ./airflow/logs:/opt/airflow/logs
+    - ./airflow/plugins:/opt/airflow/plugins
+  user: "${AIRFLOW_UID:-50000}:0"
+  networks:
+    - air-quality-network
+  depends_on:
+    airflow-postgres:
+      condition: service_healthy
+    postgres:
+      condition: service_healthy
 
 services:
 
@@ -59,7 +89,7 @@ services:
       retries: 10
       start_period: 40s
 
-  # PostgreSQL - Stockage des donnees
+  # PostgreSQL - Stockage des donnees metier (Qualite de l'air)
   postgres:
     image: postgres:17-bookworm
     hostname: postgres
@@ -87,6 +117,82 @@ services:
       retries: 10
       start_period: 20s
 
+  # PostgreSQL - Base de metadonnees Apache Airflow (KAN-17)
+  airflow-postgres:
+    image: postgres:17-bookworm
+    hostname: airflow-postgres
+    restart: unless-stopped
+
+    environment:
+      TZ: "${TZ:-UTC}"
+      POSTGRES_DB: "${AIRFLOW_DB_NAME:-airflow}"
+      POSTGRES_USER: "${AIRFLOW_DB_USER:-airflow}"
+      POSTGRES_PASSWORD: "${AIRFLOW_DB_PASSWORD:?AIRFLOW_DB_PASSWORD requis}"
+
+    volumes:
+      - airflow_postgres_data:/var/lib/postgresql/data
+
+    networks:
+      - air-quality-network
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  # Initialisation de la base Airflow et du compte administrateur (KAN-17)
+  airflow-init:
+    <<: *airflow-common
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        airflow db migrate &&
+        airflow users create           --username "${AIRFLOW_ADMIN_USER:-admin}"           --firstname "Abdennasser"           --lastname "REBHI"           --role Admin           --email "${AIRFLOW_ADMIN_EMAIL:-admin@ta13-air-quality.local}"           --password "${AIRFLOW_ADMIN_PASSWORD:?AIRFLOW_ADMIN_PASSWORD requis}" || true
+    restart: "no"
+
+  # Interface Web Apache Airflow (KAN-17)
+  airflow-webserver:
+    <<: *airflow-common
+    command: webserver
+    ports:
+      - "127.0.0.1:${AIRFLOW_WEB_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+    depends_on:
+      airflow-postgres:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+
+  # Planificateur Apache Airflow (KAN-17)
+  airflow-scheduler:
+    <<: *airflow-common
+    command: scheduler
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8974/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+    depends_on:
+      airflow-postgres:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+
 # ============================================================
 # Volumes persistants
 # ============================================================
@@ -94,6 +200,7 @@ services:
 volumes:
   kafka_data:
   postgres_data:
+  airflow_postgres_data:
 
 # ============================================================
 # Reseau interne Docker

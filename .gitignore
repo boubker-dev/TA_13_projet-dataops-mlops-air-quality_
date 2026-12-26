@@ -35,3 +35,6 @@ docs/rapport/*.out
 docs/rapport/*.pdf
 # la base de données de MlFlow
 mlflow.db
+
+# Apache Airflow logs
+airflow/logs/
