@@ -27,10 +27,13 @@ engine = create_engine(db_url)
 st.title("🌍 Air Quality Monitoring")
 
 # Chargement des données principales et des anomalies
+MAX_ROWS = 20000
 df = pd.read_sql(
-    "SELECT * FROM air_quality_measurements ORDER BY timestamp DESC LIMIT 1000",
+    f"SELECT * FROM air_quality_measurements ORDER BY timestamp DESC LIMIT {MAX_ROWS}",
     engine
 )
+if len(df) == MAX_ROWS:
+    st.caption(f"Affichage limité aux {MAX_ROWS} mesures les plus récentes.")
 
 anomalies = pd.read_sql(
     "SELECT * FROM air_quality_anomalies ORDER BY timestamp DESC LIMIT 500",
@@ -87,7 +90,8 @@ col3.metric(
     "Average PM10",
     round(filtered_df["pm10"].mean(), 2) if not filtered_df.empty else 0
 )
-col4.metric("Detected anomalies", len(anomalies))
+# Meme perimetre que le total : les mesures filtrees
+col4.metric("Detected anomalies", int(filtered_df["is_anomaly"].sum()) if not filtered_df.empty else 0)
 
 # --- ÉVOLUTION TEMPORELLE ---
 if not filtered_df.empty:

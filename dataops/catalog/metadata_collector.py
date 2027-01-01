@@ -3,19 +3,14 @@ from __future__ import annotations
 import os
 import re
 from datetime import datetime, timezone
-from urllib.parse import quote_plus
 
-import pandas as pd
-from dotenv import load_dotenv
 from sqlalchemy import create_engine, text
-from sqlalchemy.engine import Engine
-
-load_dotenv()
+from sqlalchemy.engine import Engine, URL
 
 ALLOWED_SCHEMAS = {"public"}
 IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
-TABLE_CONFIG: dict[tuple[str, str], dict[str, str | None]] = {
+TABLE_CONFIG: dict[tuple[str, str], dict[str, str]] = {
     ("public", "air_quality_measurements"): {
         "unique_col": "event_id",
         "timestamp_col": "timestamp",
@@ -31,24 +26,25 @@ TABLE_CONFIG: dict[tuple[str, str], dict[str, str | None]] = {
 }
 
 
-def calculate_completeness(df: pd.DataFrame) -> float:
-    total = df.size
-    if total == 0:
-        return 100.0
-
-    missing = df.isna().sum().sum()
-    return round(((total - missing) / total) * 100, 2)
-
-
 def build_engine() -> Engine:
+    # Airflow reçoit les variables de Compose. Le fichier .env est facultatif sur l'hôte.
+    if not os.getenv("POSTGRES_PASSWORD") and not os.getenv("DATABASE_URL"):
+        try:
+            from dotenv import load_dotenv
+        except ImportError:
+            pass
+        else:
+            load_dotenv()
     url = os.getenv("DATABASE_URL")
     if not url:
-        user = os.getenv("POSTGRES_USER", "air_quality_user")
-        password = quote_plus(os.getenv("POSTGRES_PASSWORD", ""))
-        host = os.getenv("POSTGRES_HOST", "127.0.0.1")
-        port = os.getenv("POSTGRES_PORT", "5432")
-        db = os.getenv("POSTGRES_DB", "air_quality")
-        url = f"postgresql+psycopg2://{user}:{password}@{host}:{port}/{db}"
+        url = URL.create(
+            "postgresql+psycopg2",
+            username=os.getenv("POSTGRES_USER", "air_quality_user"),
+            password=os.getenv("POSTGRES_PASSWORD", ""),
+            host=os.getenv("POSTGRES_HOST", "127.0.0.1"),
+            port=int(os.getenv("POSTGRES_PORT", "5432")),
+            database=os.getenv("POSTGRES_DB", "air_quality"),
+        )
     return create_engine(url, pool_pre_ping=True)
 
 
@@ -70,11 +66,16 @@ def list_tables(engine: Engine) -> list[tuple[str, str]]:
     )
     with engine.connect() as conn:
         rows = conn.execute(sql).fetchall()
-    return [
+    tables = [
         (schema, table)
         for schema, table in rows
         if schema in ALLOWED_SCHEMAS and (schema, table) in TABLE_CONFIG
     ]
+    missing = sorted(set(TABLE_CONFIG) - set(tables))
+    if missing:
+        names = ", ".join(f"{schema}.{table}" for schema, table in missing)
+        raise RuntimeError(f"Tables ETL absentes ou inaccessibles ({names}). Vérifier 01_etl.sql.")
+    return tables
 
 
 def list_columns(engine: Engine, schema: str, table: str) -> list[tuple[str, str, bool]]:
@@ -91,48 +92,31 @@ def list_columns(engine: Engine, schema: str, table: str) -> list[tuple[str, str
     return [(r[0], r[1], bool(r[2])) for r in rows]
 
 
-def _to_naive_utc(value) -> datetime | None:
-    if value is None or pd.isna(value):
-        return None
-    ts = pd.Timestamp(value)
-    if ts.tzinfo is not None:
-        ts = ts.tz_convert("UTC").tz_localize(None)
-    return ts.to_pydatetime()
-
-
 def compute_quality_metrics(engine: Engine, schema: str, table: str) -> dict:
     if (schema, table) not in TABLE_CONFIG:
         raise ValueError(f"Table non autorisée : {schema}.{table}")
 
     q_table = f"{quote_ident(schema)}.{quote_ident(table)}"
     cfg = TABLE_CONFIG[(schema, table)]
-    df = pd.read_sql(f"SELECT * FROM {q_table}", engine)
+    columns = list_columns(engine, schema, table)
+    if not columns:
+        raise RuntimeError(f"Aucune colonne accessible pour {q_table}.")
 
-    total_rows = int(len(df))
-    if total_rows == 0:
-        return {
-            "total_rows": 0,
-            "missing_values": 0,
-            "duplicate_rows": 0,
-            "completeness": 0.0,
-            "freshness": None,
-        }
-
-    missing_values = int(df.isna().sum().sum())
-
-    unique_col = cfg.get("unique_col")
-    if unique_col and unique_col in df.columns:
-        duplicate_rows = int(df.duplicated(subset=[unique_col]).sum())
-    else:
-        duplicate_rows = int(df.duplicated().sum())
-
-    completeness_pct = calculate_completeness(df)
-    completeness = round(completeness_pct / 100.0, 6)
-
-    ts_col = cfg.get("timestamp_col")
-    freshness = None
-    if ts_col and ts_col in df.columns and not df[ts_col].dropna().empty:
-        freshness = _to_naive_utc(df[ts_col].max())
+    # PostgreSQL agrège les mesures sans charger toute la table dans le worker.
+    # event_id est la clé primaire non nulle des deux tables de 01_etl.sql.
+    populated = " + ".join(f"COUNT({quote_ident(name)})" for name, _, _ in columns)
+    query = text(f"""
+        SELECT COUNT(*), COUNT(*) * {len(columns)} - ({populated}),
+               COUNT(*) - COUNT(DISTINCT {quote_ident(cfg['unique_col'])}),
+               MAX({quote_ident(cfg['timestamp_col'])})
+        FROM {q_table}
+    """)
+    with engine.connect() as conn:
+        total_rows, missing_values, duplicate_rows, freshness = conn.execute(query).one()
+    cells = total_rows * len(columns)
+    completeness = round((cells - missing_values) / cells, 6) if cells else 0.0
+    if freshness is not None and freshness.tzinfo is not None:
+        freshness = freshness.astimezone(timezone.utc).replace(tzinfo=None)
 
     return {
         "total_rows": total_rows,

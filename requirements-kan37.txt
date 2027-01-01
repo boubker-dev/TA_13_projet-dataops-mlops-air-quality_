@@ -1,0 +1,9 @@
+# Recette locale Python 3.11, en dehors des environnements Airflow et MLflow.
+-r requirements-ingestion.txt
+-r requirements-streaming.txt
+SQLAlchemy==1.4.54
+psycopg2-binary==2.9.13
+pytest==8.4.2
+numpy==2.4.6
+pandas==3.1.2
+matplotlib==3.11.2

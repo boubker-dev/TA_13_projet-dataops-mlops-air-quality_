@@ -8,7 +8,7 @@
 - **Module :** DataOps & MLOps
 - **Groupe :** TA_13
 - **Encadrante :** Pr. Yasmine LAMARI ([@ylamari-tech](https://github.com/ylamari-tech))
-- **État :** en cours de développement
+- **État :** phases 1 à 4 réalisées, validation globale en cours de revue (KAN-37)
 - **Planning de référence :** [Jira TA13](https://ta13-dataops-mlops.atlassian.net/jira/software/projects/KAN/list) · objectif interne le 27 décembre 2026 · remise le 28 décembre à 23 h 59
 
 Le projet vise à développer une plateforme de surveillance de la qualité de l’air capable de collecter des données de capteurs IoT en streaming, de les nettoyer et de les stocker, de détecter des anomalies, d’entraîner et de déployer des modèles d’intelligence artificielle, puis de visualiser les résultats.
@@ -42,7 +42,7 @@ La branche `feature/boubker-infrastructure` regroupe les huit tickets ci-dessous
 
 Pour la suite, [KAN-10](https://ta13-dataops-mlops.atlassian.net/browse/KAN-10) confie à Abdelaaziz la lecture de `raw_data` avec Spark. Le [contrat JSON](docs/ingestion.md#6-contrat-avec-le-consommateur-spark) précise les champs et les unités. Les sorties `processed_data` et `anomalies` relèvent du traitement en aval.
 
-## 3. Architecture cible
+## 3. Architecture
 
 ```mermaid
 flowchart TD
@@ -59,7 +59,7 @@ flowchart TD
     K["Apache Airflow"] -.-> G
     K -.-> F
     K -.-> J
-    F -.-> L["Data Catalog optionnel"]
+    F -.-> L["Data Catalog"]
 ```
 
 ### Flux de données et cycle de vie ML
@@ -90,11 +90,11 @@ FastAPI : modèle en production
 
 **Orchestration :** Apache Airflow pilote les traitements batch, les contrôles de qualité et le cycle de vie des modèles, sans remplacer le traitement streaming continu.
 
-**Supervision :** les tableaux de bord présenteront également les métriques ML (MLflow) et DataOps (Airflow et ETL).
+**Supervision :** les tableaux de bord présentent également les métriques ML (MLflow) et DataOps (Airflow et ETL).
 
-**Catalogue de données (optionnel) :** documentation des sources, de la lignée et des indicateurs de qualité.
+**Catalogue de données :** documentation des sources, de la lignée et des indicateurs de qualité.
 
-Kafka et PostgreSQL sont définis dans Docker Compose. L'ingestion et sa vérification s'exécutent depuis Python. Les traitements en aval restent à intégrer.
+Kafka, PostgreSQL, Spark et Airflow sont définis dans `docker-compose.yml`. MLflow et l'API sont dans `mlops/docker-compose.yml`.
 
 ## 4. Phases de réalisation et calendrier de décembre 2026
 
@@ -126,16 +126,16 @@ L'équipe a retenu Spark Structured Streaming pour l'ETL et prévu un catalogue 
 
 ## 5. Données et modélisation
 
-Les données initiales seront générées par des capteurs IoT simulés, selon le schéma proposé dans le sujet : `sensor_id`, `timestamp`, `location` (`lat`, `lon`), `measurements` (`pm2_5`, `pm10`, `no2`, `o3`, `temperature`, `humidity`) et `status`.
+Le flux temps réel est généré par des capteurs IoT simulés, selon le schéma proposé dans le sujet : `sensor_id`, `timestamp`, `location` (`lat`, `lon`), `measurements` (`pm2_5`, `pm10`, `no2`, `o3`, `temperature`, `humidity`) et `status`.
 
-Le premier objectif ML retenu est la classification binaire Normal/Anomalie. La prédiction du niveau de pollution à H+1 et le clustering des capteurs sont d’autres pistes proposées dans le sujet. Les données réelles OpenAQ et les données européennes sont optionnelles.
+Les modèles sont entraînés sur des mesures réelles d'OpenAQ (Marrakech, Benguérir, Melilla). La prévision des PM2.5 à une heure est en service. La détection d'une anomalie à une heure a été évaluée, puis refusée, car son gain est insuffisant.
 
-## 6. Technologies prévues
+## 6. Technologies
 
 - **DataOps :** Python, Apache Kafka, Spark Structured Streaming avec Python pour l’ETL, PostgreSQL, Apache Airflow.
 - **MLOps :** Scikit-learn, MLflow, FastAPI ; XGBoost selon les expérimentations.
 - **Infrastructure :** Docker, Docker Compose, Git, GitHub.
-- **Visualisation :** Metabase (choix proposé par l’équipe).
+- **Visualisation :** Streamlit et Plotly.
 - **Documentation :** Markdown, LaTeX (Overleaf), Jira, Slack et GitHub Pull Requests.
 
 ## 7. Installation et démarrage
@@ -153,18 +153,17 @@ cd TA_13_projet-dataops-mlops-air-quality_
 
 ### Installation rapide de la phase 1
 
-Sélectionner la branche de travail tant que les changements ne sont pas intégrés dans main. Si le projet fonctionne déjà sur cette machine, ne pas recréer le fichier .env ni lancer une deuxième pile.
+Si le projet fonctionne déjà sur cette machine, ne pas recréer le fichier .env ni lancer une deuxième pile.
 
 ~~~powershell
-git switch feature/boubker-infrastructure
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ~~~
 
-Renseigner `POSTGRES_PASSWORD` en privé dans `.env` avant le premier démarrage. Une fois le fichier prêt, exécuter les commandes suivantes.
+Renseigner `POSTGRES_PASSWORD`, `AIRFLOW_DB_PASSWORD` et `AIRFLOW_ADMIN_PASSWORD` en privé dans `.env` avant le premier démarrage. Une fois le fichier prêt, exécuter les commandes suivantes.
 
 ~~~powershell
 docker compose config --quiet
-docker compose up -d --wait
+docker compose up -d --wait kafka postgres
 docker compose ps
 python -m venv .venv
 $py = ".\.venv\Scripts\python.exe"
@@ -176,22 +175,25 @@ $py = ".\.venv\Scripts\python.exe"
 
 Le [guide de reproduction](docs/ingestion.md) détaille la connexion, la simulation continue, les tests de persistance et les paramètres Spark. Lire aussi la [configuration Docker](docs/infrastructure.md) et le [rapport LaTeX individuel](docs/rapport/main.tex).
 
-## 8. État d’avancement au 16 décembre 2026
+### Plateforme complète
 
-Sur le portable, le lot principal de 1 000 messages simulés a été acquitté et relu avant et après redémarrage. Le marqueur de diagnostic PostgreSQL a également été retrouvé. Ces essais couvrent le transport et la persistance. L'ETL Spark, les tables métier, Airflow, MLflow et les tableaux de bord sont des lots séparés.
+1. MLflow et l'API : copier `mlops/.env.example` vers `mlops/.env`, le remplir, puis `docker compose -f mlops/docker-compose.yml up -d --build`. Le modèle s'entraîne avec les scripts de `ml/` ([guide](mlops/validation/README_KAN30.md)).
+2. Airflow avec les bibliothèques ML : `docker compose -f docker-compose.yml -f mlops/airflow/docker-compose.airflow-ml.yml up -d --build`.
+3. Spark : suivre [docs/streaming.md](docs/streaming.md).
+4. Tableaux de bord, dans un environnement séparé : `python -m pip install -r requirements-dashboard.txt`, puis `streamlit run dashboard/air_quality_app.py`. Les autres écrans sont `dashboard/ml_performance_app.py`, `dashboard/dataops_app.py` et `dashboard/catalog/app.py`.
 
-Boubker développe, teste et publie ses changements depuis son PC portable Windows. GitHub centralise le code de l'équipe. Chaque membre conserve ses propres secrets et volumes Docker.
+| Service | Adresse locale |
+|---|---|
+| Airflow | http://127.0.0.1:8080 |
+| MLflow | http://127.0.0.1:5000 |
+| API (documentation) | http://127.0.0.1:8000/docs |
+| Streamlit | http://127.0.0.1:8501 |
 
-Après publication, exécuter les commandes suivantes depuis la branche de travail.
+## 8. État d’avancement au 31 décembre 2026
 
-```powershell
-git fetch origin
-git status --short --branch
-git rev-parse HEAD
-git rev-parse '@{upstream}'
-```
+Une recette complète a réussi les six contrôles sur une seule machine Linux : flux Kafka, Spark et PostgreSQL avec reprise après arrêt, catalogue, cinq DAG Airflow, modèle MLflow et API. Détails et limites : [recette complète](docs/kan37_recette_complete.md) et [recette du portable](docs/kan37.md).
 
-Les deux identifiants doivent être identiques. Vérifier également que les fichiers attendus sont bien suivis et que le fichier local `.env` reste ignoré. Les demandes de fusion sont relues avant intégration dans `main`.
+Restent à faire : la revue par les cinq membres et la vérification d'un courriel d'alerte réel.
 
 ## 9. Livrables attendus
 

@@ -63,7 +63,8 @@ try:
     for rm in client.search_registered_models():
         aliases = getattr(rm, "aliases", {}) or {}
         alias_by_version = {str(v): k for k, v in aliases.items()}
-        for mv in rm.latest_versions:
+        # latest_versions omet le champion des qu'une version plus recente existe
+        for mv in client.search_model_versions(f"name='{rm.name}'"):
             version_str = str(mv.version)
             registered_models.append({
                 "Modèle": rm.name,

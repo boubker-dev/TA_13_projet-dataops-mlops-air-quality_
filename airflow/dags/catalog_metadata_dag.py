@@ -14,6 +14,7 @@ PROJECT_ROOT = Path(os.getenv("AIR_QUALITY_PROJECT_ROOT", Path(__file__).resolve
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from dataops.catalog.lineage_builder import get_lineage_edges  # noqa: E402
 from dataops.catalog.metadata_collector import (  # noqa: E402
     TABLE_CONFIG,
     build_engine,
@@ -21,19 +22,6 @@ from dataops.catalog.metadata_collector import (  # noqa: E402
     list_columns,
     list_tables,
 )
-
-LINEAGE_EDGES = [
-    (
-        "kafka:air_quality",
-        "public.air_quality_measurements",
-        "ETL validation & upsert (01_etl.sql)",
-    ),
-    (
-        "public.air_quality_measurements",
-        "public.air_quality_anomalies",
-        "Extraction des anomalies",
-    ),
-]
 
 
 def discover_datasets(**context) -> list[dict[str, str]]:
@@ -89,14 +77,7 @@ def calculate_quality(**context) -> dict[str, dict]:
 
 
 def extract_lineage(**context) -> list[dict[str, str]]:
-    edges = [
-        {
-            "source_dataset": src,
-            "target_dataset": dst,
-            "transformation": transform,
-        }
-        for src, dst, transform in LINEAGE_EDGES
-    ]
+    edges = get_lineage_edges()
     context["ti"].xcom_push(key="lineage_edges", value=edges)
     return edges
 
@@ -107,6 +88,13 @@ def update_catalog(**context) -> None:
     metadata_by_table = ti.xcom_pull(task_ids="collect_metadata", key="metadata_by_table") or {}
     quality_by_table = ti.xcom_pull(task_ids="calculate_quality", key="quality_by_table") or {}
     lineage_edges = ti.xcom_pull(task_ids="extract_lineage", key="lineage_edges") or []
+
+    if {(item["schema"], item["table"]) for item in datasets} != set(TABLE_CONFIG) or not lineage_edges:
+        raise ValueError("Collecte incomplète, jeux de données ou traçabilité absents.")
+    for item in datasets:
+        key = f"{item['schema']}.{item['table']}"
+        if not metadata_by_table.get(key) or not quality_by_table.get(key):
+            raise ValueError(f"Métadonnées ou métriques absentes pour {key}.")
 
     engine = build_engine()
     now = datetime.now(timezone.utc).replace(tzinfo=None)

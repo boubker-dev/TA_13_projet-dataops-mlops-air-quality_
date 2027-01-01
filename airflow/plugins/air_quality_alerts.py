@@ -118,12 +118,12 @@ def send_email_failure_alert(context: dict[str, Any]) -> dict[str, Any]:
     run_id = context.get("run_id", "unknown_run")
     exception = str(context.get("exception", "Erreur non specifiee"))
 
-    recipient = os.getenv("ALERT_EMAIL_TO", os.getenv("AIRFLOW_ADMIN_EMAIL", "abdennasser.rebhi.ia@gmail.com"))
+    recipient = os.getenv("ALERT_EMAIL_TO", "").strip()
     smtp_host = os.getenv("SMTP_HOST", "").strip()
     smtp_port = int(os.getenv("SMTP_PORT", "587"))
     smtp_user = os.getenv("SMTP_USER", "").strip()
     smtp_password = os.getenv("SMTP_PASSWORD", "").strip()
-    sender = os.getenv("SMTP_FROM", smtp_user or "airflow-ta13@local")
+    sender = os.getenv("SMTP_FROM", "").strip() or smtp_user or "airflow-ta13@local"
 
     subject = f"[TA13 Airflow Alert] Echec {dag_id}.{task_id}"
     body = (
@@ -135,7 +135,7 @@ def send_email_failure_alert(context: dict[str, Any]) -> dict[str, Any]:
         f"- UTC : {datetime.now(timezone.utc).isoformat()}\n"
     )
 
-    if not smtp_host:
+    if not smtp_host or not recipient:
         logger.warning("[ALERTE EMAIL SIMULEE] Destinataire=%s | Sujet=%s", recipient, subject)
         _record_alert_log(dag_id, task_id, run_id, f"email:{recipient}", "SIMULATED", subject)
         return {"recipient": recipient, "status": "SIMULATED", "subject": subject}

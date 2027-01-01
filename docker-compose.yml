@@ -16,6 +16,8 @@ x-airflow-common:
     AIRFLOW__API__AUTH_BACKENDS: "airflow.api.auth.backend.basic_auth,airflow.api.auth.backend.session"
     AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: "true"
     AIRFLOW_CONN_AIR_QUALITY_POSTGRES: "postgresql://${POSTGRES_USER:-air_quality_user}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD requis}@postgres:5432/${POSTGRES_DB:-air_quality}"
+    AIR_QUALITY_PROJECT_ROOT: /opt/airflow
+    AIRFLOW_STRICT_SENSORS: "${AIRFLOW_STRICT_SENSORS:-false}"
     POSTGRES_HOST: "postgres"
     POSTGRES_PORT: "5432"
     POSTGRES_DB: "${POSTGRES_DB:-air_quality}"
@@ -25,6 +27,7 @@ x-airflow-common:
     - ./airflow/dags:/opt/airflow/dags
     - ./airflow/logs:/opt/airflow/logs
     - ./airflow/plugins:/opt/airflow/plugins
+    - ./dataops:/opt/airflow/dataops:ro
   user: "${AIRFLOW_UID:-50000}:0"
   networks:
     - air-quality-network
@@ -88,7 +91,8 @@ services:
       timeout: 15s
       retries: 10
       start_period: 40s
-  # Spark - Stockage des donnees metier (Qualite de l'air)
+
+  # Maître Spark. Le consommateur local[2] se lance séparément.
   spark:
     image: apache/spark:3.5.8-python3
     container_name: ta13-air-quality-spark-1
@@ -98,8 +102,10 @@ services:
       - POSTGRES_PORT=5432
       - POSTGRES_DB=${POSTGRES_DB:-air_quality}
       - POSTGRES_USER=${POSTGRES_USER:-air_quality_user}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
-      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD requis}
+      - KAFKA_BOOTSTRAP_SERVERS=${KAFKA_INTERNAL_BOOTSTRAP_SERVERS:-kafka:29092}
+    networks:
+      - air-quality-network
     ports:
       - "127.0.0.1:8081:8080"
     volumes:
@@ -107,8 +113,8 @@ services:
     working_dir: /app
     command: >
       bash -c "pip install --no-cache-dir psycopg[binary] psycopg2-binary python-dotenv &&
-               /opt/spark/sbin/start-master.sh -p 7077 --webui-port 8080 &&
-               tail -f /dev/null"
+               exec /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master
+               --host spark --port 7077 --webui-port 8080"
     depends_on:
       postgres:
         condition: service_healthy
@@ -132,6 +138,9 @@ services:
 
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init/01_etl.sql:/docker-entrypoint-initdb.d/01_etl.sql:ro
+      - ./mlops/flux/tables.sql:/docker-entrypoint-initdb.d/02_openaq.sql:ro
+      - ./infrastructure/postgres/init/03_catalog.sql:/docker-entrypoint-initdb.d/03_catalog.sql:ro
 
     networks:
       - air-quality-network
@@ -171,12 +180,23 @@ services:
   # Initialisation de la base Airflow et du compte administrateur (KAN-17)
   airflow-init:
     <<: *airflow-common
+    environment:
+      <<: *airflow-common-env
+      AIRFLOW_ADMIN_USER: "${AIRFLOW_ADMIN_USER:-admin}"
+      AIRFLOW_ADMIN_EMAIL: "${AIRFLOW_ADMIN_EMAIL:-admin@ta13-air-quality.local}"
+      AIRFLOW_ADMIN_PASSWORD: "${AIRFLOW_ADMIN_PASSWORD:?AIRFLOW_ADMIN_PASSWORD requis}"
     entrypoint: /bin/bash
     command:
-      - -c
+      - -ec
       - |
-        airflow db migrate &&
-        airflow users create           --username "${AIRFLOW_ADMIN_USER:-admin}"           --firstname "Abdennasser"           --lastname "REBHI"           --role Admin           --email "${AIRFLOW_ADMIN_EMAIL:-admin@ta13-air-quality.local}"           --password "${AIRFLOW_ADMIN_PASSWORD:?AIRFLOW_ADMIN_PASSWORD requis}" || true
+        airflow db migrate
+        users="$$(airflow users list --output json)"
+        exists="$$(python -c 'import json, os, sys; print(any(u["username"] == os.environ["AIRFLOW_ADMIN_USER"] for u in json.load(sys.stdin)))' <<< "$$users")"
+        if [ "$$exists" = False ]; then
+          airflow users create --username "$$AIRFLOW_ADMIN_USER" \
+            --firstname "Abdennasser" --lastname "REBHI" --role Admin \
+            --email "$$AIRFLOW_ADMIN_EMAIL" --password "$$AIRFLOW_ADMIN_PASSWORD"
+        fi
     restart: "no"
 
   # Interface Web Apache Airflow (KAN-17)
@@ -204,6 +224,17 @@ services:
   airflow-scheduler:
     <<: *airflow-common
     command: scheduler
+    # LocalExecutor : les callbacks tournent sur le planificateur.
+    environment:
+      <<: *airflow-common-env
+      SLACK_WEBHOOK_URL: "${SLACK_WEBHOOK_URL:-}"
+      SLACK_ALERT_CHANNEL: "${SLACK_ALERT_CHANNEL:-#alertes-airflow}"
+      SMTP_HOST: "${SMTP_HOST:-}"
+      SMTP_PORT: "${SMTP_PORT:-587}"
+      SMTP_USER: "${SMTP_USER:-}"
+      SMTP_PASSWORD: "${SMTP_PASSWORD:-}"
+      SMTP_FROM: "${SMTP_FROM:-}"
+      ALERT_EMAIL_TO: "${ALERT_EMAIL_TO:-}"
     healthcheck:
       test: ["CMD", "curl", "--fail", "http://localhost:8974/health"]
       interval: 30s

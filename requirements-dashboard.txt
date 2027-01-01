@@ -1,0 +1,9 @@
+# Tableaux de bord et catalogue (dashboard/), versions testees le 31 decembre 2026.
+mlflow-skinny==3.18.2
+pandas==3.1.2
+plotly==7.3.0
+psycopg2-binary==2.9.13
+python-dotenv==1.2.5
+requests==2.34.2
+SQLAlchemy==2.1.10
+streamlit==1.69.0

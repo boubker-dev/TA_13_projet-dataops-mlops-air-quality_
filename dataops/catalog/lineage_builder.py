@@ -10,7 +10,7 @@ LINEAGE_PIPELINE_EDGES: list[tuple[str, str, str]] = [
     ("Spark ETL", "kafka:processed_data", "Validation & normalisation des mesures"),
     ("Spark ETL", "kafka:anomalies", "Filtrage & détection des anomalies"),
     ("kafka:processed_data", "public.air_quality_measurements", "Upsert ETL vers PostgreSQL"),
-    ("kafka:anomalies", "public.air_quality_anomalies", "Chargement anomalies vers PostgreSQL"),
+    ("kafka:processed_data", "public.air_quality_anomalies", "Upsert des mesures avec is_anomaly=true"),
     ("public.air_quality_measurements", "catalog.quality_metrics", "Collecte métadonnées & qualité"),
     ("public.air_quality_anomalies", "catalog.quality_metrics", "Collecte métadonnées & qualité"),
 ]
